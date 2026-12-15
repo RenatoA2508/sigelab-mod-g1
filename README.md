@@ -4,6 +4,10 @@ Aplicación del Grupo 1 para registrar y consultar objetos encontrados en LABFIS
 
 El primer incremento implementa **HU-01: registrar hallazgos** y **HU-02: consultar objetos encontrados**. El frontend usa React, Vite y TypeScript. El backend usa Supabase Auth, Storage y PostgreSQL 17, con autorización en la base de datos.
 
+## Continuar el desarrollo
+
+La [guía de continuidad](AGENTS.md) identifica las historias entregadas, las pendientes, las decisiones de negocio abiertas y cómo verificar un incremento. La [especificación de HU-01 a HU-06](docs/acceptance/backlog.md) reúne los 20 criterios de aceptación, los 20 escenarios Gherkin y los seis casos funcionales. Las [historias originales del Grupo 1](docs/acceptance/Grupo01_SIGELAB_HistoriasUsuario.pdf) se incluyen como referencia.
+
 ## Iniciar la aplicación
 
 Requisitos: Node.js 22.12 o posterior compatible; `.nvmrc` fija la versión verificada.
