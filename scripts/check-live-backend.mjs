@@ -51,7 +51,9 @@ const args = {
   p_id: env.E2E_OBJECT_ID,
   p_reporter_name: 'Juan Pérez',
   p_description: 'Mochila negra',
-  p_found_location: 'Laboratorio de Física 1',
+  p_found_location: 'Segunda fila',
+  p_found_laboratory: 'E20/P3/E003',
+  p_found_time_slot: '07:00–09:00',
   p_found_on: '2026-11-09',
   p_photo_path: path,
   p_photo_name: 'mochila.jpg',
@@ -77,7 +79,9 @@ const registered = await staff.rpc('register_found_object', args)
 assert.ifError(registered.error)
 ok(
   registered.data.reporter_name === 'Juan Pérez' &&
-    registered.data.photo_original_name === 'mochila.jpg',
+    registered.data.photo_original_name === 'mochila.jpg' &&
+    registered.data.found_laboratory === args.p_found_laboratory &&
+    registered.data.found_time_slot === args.p_found_time_slot,
   'registro real con sus datos internos',
 )
 assert.ifError((await staff.rpc('register_found_object', args)).error)
@@ -85,8 +89,10 @@ const visible = await publicClient.from('found_objects').select('*', { count: 'e
 assert.ifError(visible.error)
 ok(visible.count === 1, 'reintento sin duplicación')
 ok(
-  !('reporter_name' in visible.data[0]) && !('photo_original_name' in visible.data[0]),
-  'identidad y nombre original del archivo fuera del catálogo público',
+  ['reporter_name', 'photo_original_name', 'found_laboratory', 'found_time_slot'].every(
+    (field) => !(field in visible.data[0]),
+  ),
+  'datos internos fuera del catálogo público',
 )
 ok(
   Boolean((await other.rpc('get_internal_found_object', { p_id: env.E2E_OBJECT_ID })).error),

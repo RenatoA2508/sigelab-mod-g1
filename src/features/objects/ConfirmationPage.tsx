@@ -60,13 +60,17 @@ export function ConfirmationPage() {
               ['Persona que reporta', object.reporter_name],
               ['Lugar del hallazgo', object.found_location],
               ['Fecha del hallazgo', displayDate(object.found_on)],
+              ['Laboratorio del hallazgo', object.found_laboratory],
+              ['Horario del hallazgo', object.found_time_slot],
               ['Fotografía', object.photo_original_name],
-            ].map(([key, value]) => (
-              <div key={key}>
-                <dt>{key}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
+            ]
+              .filter(([, value]) => value !== null)
+              .map(([key, value]) => (
+                <div key={key}>
+                  <dt>{key}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
           </dl>
         </div>
         <ObjectPhoto
@@ -76,7 +80,8 @@ export function ConfirmationPage() {
         />
       </article>
       <p className="privacy-note">
-        Resumen interno · los datos del reportante no se muestran en el catálogo público.
+        Resumen interno · el reportante, el laboratorio y el horario son de uso del personal de
+        LABFIS.
       </p>
       <div className="confirmation-actions">
         <Link className="button button--primary" to="/objetos">

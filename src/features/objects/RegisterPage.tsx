@@ -4,7 +4,18 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { Camera, Check, LoaderCircle, ShieldCheck, X } from 'lucide-react'
-import { registrationSchema, type Registration } from './model'
+import {
+  dateToIso,
+  displayDate,
+  FINDING_TIME_SLOTS,
+  formatDateInput,
+  isCalendarDate,
+  LABORATORY_CODES,
+  OUTSIDE_LABORATORY,
+  registrationSchema,
+  type Registration,
+  type RegistrationFields,
+} from './model'
 import { createFoundObject } from './api'
 import { useAuth } from '../auth/AuthProvider'
 import { AppError, userMessage } from '../../lib/errors'
@@ -37,13 +48,21 @@ export function RegisterPage() {
     setValue,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<Registration>({
+  } = useForm<RegistrationFields, unknown, Registration>({
     resolver: zodResolver(registrationSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange',
-    defaultValues: { reporter: '', description: '', location: '', date: '' },
+    defaultValues: {
+      reporter: '',
+      description: '',
+      location: '',
+      date: '',
+      laboratory: '',
+      timeSlot: '',
+    },
   })
   const photo = useWatch({ name: 'photo', control })
+  const calendarDate = dateToIso(useWatch({ name: 'date', control }))
   useEffect(() => {
     register('photo')
   }, [register])
@@ -59,6 +78,8 @@ export function RegisterPage() {
       values.description,
       values.location,
       values.date,
+      values.laboratory,
+      values.timeSlot,
       values.photo.name,
       values.photo.size,
       values.photo.lastModified,
@@ -98,7 +119,7 @@ export function RegisterPage() {
                   ? photo
                     ? 'Revisa la fotografía'
                     : 'Falta la fotografía'
-                  : 'Revisa los campos obligatorios'
+                  : 'Revisa los datos del hallazgo'
               }
             >
               Completa los campos señalados. El hallazgo aún no se ha registrado.
@@ -148,10 +169,27 @@ export function RegisterPage() {
                   <input
                     id="date"
                     type="text"
+                    inputMode="numeric"
                     placeholder="DD/MM/AAAA"
-                    maxLength={10}
                     required
                     {...register('date')}
+                    onChange={({ currentTarget: input }) => {
+                      const digitsBeforeCursor = input.value
+                        .slice(0, input.selectionStart ?? input.value.length)
+                        .replace(/\D/g, '').length
+                      const formatted = formatDateInput(input.value)
+                      setValue('date', formatted, {
+                        shouldDirty: true,
+                        shouldValidate: formatted.length === 10 || !!errors.date,
+                      })
+                      const cursor = Math.min(
+                        formatted.length,
+                        digitsBeforeCursor +
+                          Number(digitsBeforeCursor > 2) +
+                          Number(digitsBeforeCursor > 4),
+                      )
+                      input.setSelectionRange(cursor, cursor)
+                    }}
                     aria-invalid={!!errors.date}
                     aria-describedby={errors.date ? 'date-error' : 'date-help'}
                   />
@@ -162,19 +200,77 @@ export function RegisterPage() {
                   )}
                   {!errors.date && (
                     <p id="date-help" className="field-help">
-                      Día, mes y año. Ejemplo: 09/11/2026.
+                      Escribe día, mes y año en ocho dígitos. Las barras se agregan automáticamente.
+                    </p>
+                  )}
+                  <details className="date-picker">
+                    <summary>Elegir en calendario</summary>
+                    <input
+                      type="date"
+                      aria-label="Calendario de la fecha del hallazgo"
+                      min="0001-01-01"
+                      max="9999-12-31"
+                      value={isCalendarDate(calendarDate) ? calendarDate : ''}
+                      onChange={(event) =>
+                        setValue('date', displayDate(event.currentTarget.value), {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        })
+                      }
+                    />
+                  </details>
+                </div>
+                <div className="field">
+                  <label htmlFor="laboratory">
+                    Laboratorio del hallazgo <span aria-hidden="true">*</span>
+                  </label>
+                  <select
+                    id="laboratory"
+                    required
+                    {...register('laboratory')}
+                    aria-invalid={!!errors.laboratory}
+                    aria-describedby={errors.laboratory ? 'laboratory-error' : undefined}
+                  >
+                    <option value="">Selecciona un laboratorio</option>
+                    {LABORATORY_CODES.map((code) => (
+                      <option key={code}>{code}</option>
+                    ))}
+                    <option>{OUTSIDE_LABORATORY}</option>
+                  </select>
+                  {errors.laboratory && (
+                    <p id="laboratory-error" className="field-error">
+                      {errors.laboratory.message}
+                    </p>
+                  )}
+                </div>
+                <div className="field">
+                  <label htmlFor="timeSlot">
+                    Horario del hallazgo <span aria-hidden="true">*</span>
+                  </label>
+                  <select
+                    id="timeSlot"
+                    required
+                    {...register('timeSlot')}
+                    aria-invalid={!!errors.timeSlot}
+                    aria-describedby={errors.timeSlot ? 'time-slot-error' : undefined}
+                  >
+                    <option value="">Selecciona un horario</option>
+                    {FINDING_TIME_SLOTS.map((timeSlot) => (
+                      <option key={timeSlot}>{timeSlot}</option>
+                    ))}
+                  </select>
+                  {errors.timeSlot && (
+                    <p id="time-slot-error" className="field-error">
+                      {errors.timeSlot.message}
                     </p>
                   )}
                 </div>
                 <div className="field field--full">
-                  <label htmlFor="location">
-                    Lugar del hallazgo <span aria-hidden="true">*</span>
-                  </label>
+                  <label htmlFor="location">Lugar del hallazgo (opcional)</label>
                   <input
                     id="location"
-                    placeholder="Bloque o laboratorio donde se encontró"
+                    placeholder="Ej. Pasillo del tercer piso o segunda fila del laboratorio"
                     maxLength={200}
-                    required
                     {...register('location')}
                     aria-invalid={!!errors.location}
                     aria-describedby={errors.location ? 'location-error' : undefined}
@@ -284,13 +380,13 @@ export function RegisterPage() {
           </div>
           <h2>Información cuidada desde el inicio</h2>
           <p>
-            El nombre de quien reporta es de uso interno. La comunidad verá únicamente la
-            información general del objeto, el lugar, la fecha y su fotografía.
+            El nombre de quien reporta, el laboratorio y el horario son de uso interno. La comunidad
+            verá la información general del objeto, el lugar, la fecha y su fotografía.
           </p>
           <div className="aside-divider" />
           <h3>Antes de registrar</h3>
           <ul>
-            <li>Comprueba el lugar y la fecha del hallazgo.</li>
+            <li>Comprueba el laboratorio, la fecha y el horario del hallazgo.</li>
             <li>Usa una descripción clara y general.</li>
             <li>Evita incluir datos personales en la fotografía.</li>
           </ul>

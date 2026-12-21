@@ -13,7 +13,9 @@ export const PAGE_SIZE = 12
 const internalSchema = z.object({
   id: z.uuid(),
   description: z.string(),
-  found_location: z.string(),
+  found_location: z.string().nullable(),
+  found_laboratory: z.string().nullable(),
+  found_time_slot: z.string().nullable(),
   found_on: z.string(),
   photo_path: z.string(),
   status: z.enum(['available', 'returned']),
@@ -90,6 +92,8 @@ export async function createFoundObject(
     p_description: input.description,
     p_found_location: input.location,
     p_found_on: input.date,
+    p_found_laboratory: input.laboratory,
+    p_found_time_slot: input.timeSlot,
     p_photo_path: path,
     p_photo_name: input.photo.name,
   })

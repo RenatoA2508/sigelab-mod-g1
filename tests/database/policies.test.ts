@@ -61,27 +61,31 @@ async function register(overrides: unknown[] = []) {
     OBJECT,
     'Juan Pérez',
     'Mochila negra',
-    'Laboratorio de Física 1',
+    'Segunda fila',
     '2026-11-09',
     PATH,
     'mochila.jpg',
+    'E20/P3/E003',
+    '07:00–09:00',
   ]
   overrides.forEach((value, index) => {
     if (value !== undefined) args[index] = value
   })
   return db.query<{ result: Record<string, unknown> }>(
-    'select public.register_found_object($1::uuid,$2,$3,$4,$5::date,$6,$7) as result',
+    'select public.register_found_object($1::uuid,$2,$3,$4,$5::date,$6,$7,$8,$9) as result',
     args,
   )
 }
 
 describe('PostgreSQL: registro, privacidad y reglas RLS', () => {
-  it('registra los cinco datos y conserva el nombre de la fotografía en la información interna', async () => {
+  it('persiste el laboratorio y el horario en el registro interno', async () => {
     const value = await asRole('authenticated', STAFF, () => register())
     expect(value.rows[0].result).toMatchObject({
       reporter_name: 'Juan Pérez',
       description: 'Mochila negra',
       photo_original_name: 'mochila.jpg',
+      found_laboratory: 'E20/P3/E003',
+      found_time_slot: '07:00–09:00',
       status: 'available',
     })
     const report = await db.query('select * from private.found_object_reports')
@@ -97,10 +101,10 @@ describe('PostgreSQL: registro, privacidad y reglas RLS', () => {
     await db.exec(`update auth.users set email_confirmed_at=null where id='${STAFF}'`)
     await expect(asRole('authenticated', STAFF, () => register())).rejects.toThrow(/exclusivo/)
   })
-  it.each([1, 2, 3])(
+  it.each([1, 2])(
     'rechaza el campo textual vacío en la posición %s sin crear registros parciales',
     async (index) => {
-      const changes = Array.from({ length: 7 }, () => undefined as unknown)
+      const changes = Array.from({ length: 9 }, () => undefined as unknown)
       changes[index] = '   '
       await expect(asRole('authenticated', STAFF, () => register(changes))).rejects.toThrow(
         /obligatorios/,
@@ -111,6 +115,31 @@ describe('PostgreSQL: registro, privacidad y reglas RLS', () => {
       ).toHaveLength(0)
     },
   )
+  it('permite registrar un hallazgo fuera de un laboratorio y sin lugar descriptivo', async () => {
+    const changes: unknown[] = []
+    changes[3] = ' '
+    changes[7] = 'Fuera de un laboratorio'
+    changes[8] = 'Fuera de horario'
+    const value = await asRole('authenticated', STAFF, () => register(changes))
+    expect(value.rows[0].result).toMatchObject({
+      found_location: null,
+      found_laboratory: 'Fuera de un laboratorio',
+      found_time_slot: 'Fuera de horario',
+    })
+    await asRole('authenticated', STAFF, () => register(changes))
+    expect((await db.query('select id from public.found_objects')).rows).toHaveLength(1)
+  })
+  it.each([
+    [7, null],
+    [7, 'E20/P3/E001'],
+    [8, null],
+    [8, '13:00–14:00'],
+  ])('rechaza valores ausentes o fuera de la lista en el campo %s', async (index, value) => {
+    const changes: unknown[] = []
+    changes[index] = value
+    await expect(asRole('authenticated', STAFF, () => register(changes))).rejects.toThrow()
+    expect((await db.query('select id from public.found_objects')).rows).toHaveLength(0)
+  })
   it('rechaza la fecha ausente', async () => {
     await expect(
       asRole('authenticated', STAFF, () =>
@@ -151,11 +180,36 @@ describe('PostgreSQL: registro, privacidad y reglas RLS', () => {
         .rows[0].description,
     ).toBe('Mochila negra')
   })
+  it('permite consultar hallazgos anteriores sin laboratorio ni horario', async () => {
+    await db.query(
+      `insert into public.found_objects(id, description, found_location, found_on, photo_path)
+       values ($1, 'Mochila negra', 'Pasillo', '2026-11-09', $2)`,
+      [OBJECT, PATH],
+    )
+    await db.query(
+      `insert into private.found_object_reports(object_id, reporter_name, photo_original_name, created_by)
+       values ($1, 'Juan Pérez', 'mochila.jpg', $2)`,
+      [OBJECT, STAFF],
+    )
+    const value = await asRole('authenticated', STAFF, () =>
+      db.query<{ result: Record<string, unknown> }>(
+        'select public.get_internal_found_object($1) as result',
+        [OBJECT],
+      ),
+    )
+    expect(value.rows[0].result).toMatchObject({
+      found_location: 'Pasillo',
+      found_laboratory: null,
+      found_time_slot: null,
+    })
+  })
   it('el público solo ve disponibles y nunca puede leer la identidad del reportante', async () => {
     await asRole('authenticated', STAFF, () => register())
     const visible = await asRole('anon', null, () => db.query('select * from public.found_objects'))
     expect(visible.rows).toHaveLength(1)
     expect(visible.rows[0]).not.toHaveProperty('reporter_name')
+    expect(visible.rows[0]).not.toHaveProperty('found_laboratory')
+    expect(visible.rows[0]).not.toHaveProperty('found_time_slot')
     await expect(
       asRole('anon', null, () => db.query('select * from private.found_object_reports')),
     ).rejects.toThrow(/permission denied/)

@@ -19,7 +19,7 @@ Consolidar los criterios de aceptación de las historias de usuario actualizadas
 
 ### Criterios de aceptación
 
-- **CA-01:** El encargado puede registrar un objeto con los datos requeridos.
+- **CA-01:** El encargado puede registrar un objeto con reportante, descripción, fotografía, fecha, laboratorio y horario. Lugar admite una descripción opcional. El laboratorio y el horario se muestran en la confirmación del personal.
 - **CA-02:** No se guarda el registro si faltan campos obligatorios.
 - **CA-03:** No se guarda el registro si no se adjunta la fotografía requerida.
 
@@ -31,7 +31,8 @@ Característica: Registrar objetos encontrados
 
   Escenario: Registro exitoso
     Dado que el encargado de LABFIS está en el formulario de registro
-    Cuando ingresa reportante, descripción, fotografía, lugar y fecha del hallazgo
+    Cuando ingresa reportante, descripción, fotografía, fecha, laboratorio y horario
+    Y escribe la fecha en ocho dígitos con barras automáticas o la elige en el calendario
     Y confirma el registro
     Entonces el sistema guarda el objeto
     Y muestra una confirmación de registro exitoso
@@ -57,19 +58,19 @@ Característica: Registrar objetos encontrados
 
 - El personal de LABFIS inició sesión y tiene permisos de registro.
 - Dispone de los datos y la fotografía del objeto.
-- **Datos de prueba:** reportante Juan Pérez; objeto mochila negra; archivo `mochila.jpg`; lugar Laboratorio de Física 1; fecha 09/11/2026.
+- **Datos de prueba:** reportante Juan Pérez; objeto mochila negra; archivo `mochila.jpg`; lugar Segunda fila; fecha 09/11/2026; laboratorio E20/P3/E003; horario 07:00–09:00.
 
 **Steps**
 
 1. Abrir el formulario de registro de objetos encontrados.
-2. Ingresar reportante, descripción, fotografía, lugar y fecha del hallazgo.
+2. Ingresar los datos de prueba. Para la fecha, escribir 09112026 y comprobar que se muestra 09/11/2026.
 3. Confirmar el registro.
 4. Consultar el objeto recién registrado.
 
 **Expected Result**
 
 - SIGELAB guarda el objeto y muestra confirmación de registro exitoso.
-- El objeto aparece con la información ingresada.
+- El personal puede consultar el laboratorio y el horario registrados en la confirmación. El objeto aparece disponible en el catálogo público.
 
 ---
 

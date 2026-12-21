@@ -73,7 +73,7 @@ export function CatalogView({ query, page, setPage }: Props) {
                   <div className="object-card-body">
                     <h3>{object.description}</h3>
                     <div className="object-card-meta">
-                      <p>{object.found_location}</p>
+                      {object.found_location && <p>{object.found_location}</p>}
                       <p>
                         Hallazgo ·{' '}
                         <time dateTime={object.found_on}>{displayDate(object.found_on)}</time>

@@ -4,12 +4,14 @@ import { displayDate, isCalendarDate, registrationSchema } from './model'
 const valid = {
   reporter: 'Juan Pérez',
   description: 'Mochila negra',
-  location: 'Laboratorio de Física 1',
+  location: 'Segunda fila',
+  laboratory: 'E20/P3/E003',
+  timeSlot: '07:00–09:00',
   date: '09/11/2026',
   photo: new File(['photo'], 'mochila.jpg', { type: 'image/jpeg' }),
 }
 describe('datos de registro', () => {
-  it('acepta los cinco datos y elimina espacios externos', () => {
+  it('acepta los datos del hallazgo y elimina espacios externos', () => {
     expect(registrationSchema.parse({ ...valid, reporter: ' Juan Pérez ' }).reporter).toBe(
       'Juan Pérez',
     )
@@ -19,12 +21,14 @@ describe('datos de registro', () => {
       reporter: ' ',
       description: '',
       location: '',
+      laboratory: '',
+      timeSlot: '',
       date: '',
     })
     expect(result.success).toBe(false)
     if (!result.success)
       expect(new Set(result.error.issues.map((issue) => issue.path[0]))).toEqual(
-        new Set(['reporter', 'description', 'location', 'date', 'photo']),
+        new Set(['reporter', 'description', 'laboratory', 'timeSlot', 'date', 'photo']),
       )
   })
   it('requiere una fotografía real seleccionada', () => {

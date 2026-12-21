@@ -13,7 +13,7 @@ export type Database = {
         Row: {
           created_at: string
           description: string
-          found_location: string
+          found_location: string | null
           found_on: string
           id: string
           photo_path: string
@@ -23,7 +23,7 @@ export type Database = {
         Insert: {
           created_at?: string
           description: string
-          found_location: string
+          found_location?: string | null
           found_on: string
           id: string
           photo_path: string
@@ -33,7 +33,7 @@ export type Database = {
         Update: {
           created_at?: string
           description?: string
-          found_location?: string
+          found_location?: string | null
           found_on?: string
           id?: string
           photo_path?: string
@@ -52,8 +52,10 @@ export type Database = {
       register_found_object: {
         Args: {
           p_description: string
+          p_found_laboratory: string
           p_found_location: string
           p_found_on: string
+          p_found_time_slot: string
           p_id: string
           p_photo_name: string
           p_photo_path: string

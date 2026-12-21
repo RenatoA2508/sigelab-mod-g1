@@ -36,18 +36,21 @@ Para una URL de producción, configura esa URL y sus redirecciones de confirmaci
 ### HU-01 · Registrar un hallazgo
 
 - Acceso reservado a personal autorizado con correo confirmado.
-- Nombre del reportante, descripción general, lugar, fecha y fotografía obligatorios.
+- Nombre del reportante, descripción general, fecha, fotografía, laboratorio y horario obligatorios. Usa «Fuera de un laboratorio» para hallazgos en otros espacios y describe el sitio en el campo opcional Lugar.
+- Escribe la fecha en ocho dígitos para que se agreguen las barras en `DD/MM/AAAA`, o elígela en el calendario. El formulario comprueba que exista al completarla.
+- El selector de laboratorio usa los códigos publicados por la FIS, como `E20/P3/E003`. El catálogo institucional publica el mismo código para Beta y Pi, por lo que ese código aparece una vez en el selector. [Laboratorios de Docencia de la FIS](https://fis.epn.edu.ec/la-facultad/laboratorios/270-laboratorios-de-computacion/)
+- Los bloques de SIGELAB son 07:00–09:00, 09:00–11:00, 11:00–13:00, 14:00–16:00, 16:00–18:00, 18:00–20:00 y «Fuera de horario». Las franjas de dos horas aparecen en un ejemplo académico de la EPN y cubren el horario de atención publicado por LABFIS. [Ejemplo de horario académico](https://bibdigital.epn.edu.ec/bitstream/15000/20798/1/CD%2010322.pdf#page=71) · [Horario de atención de LABFIS](https://labfis.epn.edu.ec/index.php?Itemid=134&id=15&option=com_content&view=article)
 - Errores junto a cada campo; los datos se conservan si falla la validación o la conexión.
 - Fotografías JPG, PNG o WebP de hasta 10 MB. El cliente comprueba también la firma del archivo.
 - Los datos públicos y el reportante interno se guardan atómicamente en PostgreSQL.
-- Confirmación con información interna, fotografía y enlace al catálogo.
+- Confirmación con el reportante, el laboratorio, el horario, la fotografía y el enlace al catálogo.
 - El registro se conserva al recargar o abrir una nueva sesión.
 - El reintento de la misma operación no duplica el hallazgo.
 
 ### HU-02 · Consultar objetos
 
 - Catálogo público, sin necesidad de iniciar sesión.
-- Información general, lugar, fecha y fotografía; no se expone el reportante.
+- Información general, fecha, fotografía y lugar descriptivo cuando se indicó. El reportante, el código de laboratorio y el horario son datos internos.
 - Solo aparecen objetos con estado `available`; se excluyen los devueltos también en PostgreSQL.
 - Estado vacío, errores de conexión, recarga y paginación de doce objetos.
 - Imágenes mediante enlaces temporales a un contenedor privado.
@@ -79,7 +82,7 @@ Los siguientes incrementos pueden agregar módulos en `features/` y migraciones 
 
 Proyecto conectado: `bxyupmlysfgiyomnbynx` · PostgreSQL 17.
 
-Las migraciones del repositorio están aplicadas en ese proyecto y sus versiones coinciden con el historial remoto.
+Aplica las migraciones pendientes antes de publicar el frontend. La migración de laboratorio y horario actualiza la firma de la función de registro. Coordina la actualización de la base y del frontend en la misma entrega. Los hallazgos anteriores conservan sus datos y siguen disponibles en sus consultas correspondientes.
 
 ```sh
 npx supabase login
@@ -87,7 +90,7 @@ npx supabase link --project-ref bxyupmlysfgiyomnbynx
 npx supabase db push
 ```
 
-`public.found_objects` contiene solo información del catálogo. `private.found_object_reports` contiene la identidad del reportante y el nombre original de la imagen. `private.staff_members` mantiene la autorización administrativa por correo verificado.
+`public.found_objects` contiene solo información del catálogo. `private.found_object_reports` contiene la identidad del reportante, el nombre original de la imagen, el laboratorio y el horario. `private.staff_members` mantiene la autorización administrativa por correo verificado.
 
 - RLS está habilitado en las tres tablas de la aplicación.
 - El esquema privado no está expuesto por la API y no concede acceso directo a clientes.

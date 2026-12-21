@@ -31,7 +31,7 @@ Los nombres y registros son datos ficticios de prueba. OBJ-001, OBJ-002 y OBJ-00
 - Para una ejecución del sistema, el usuario dispone de los permisos de registro previstos por el equipo.
 - El hallazgo de esta prueba aún no está registrado.
 - Está disponible la fotografía de prueba mochila.jpg.
-- Datos: Juan Pérez; Mochila negra; Laboratorio de Física 1; 09/11/2026; mochila.jpg.
+- Datos: Juan Pérez; Mochila negra; Segunda fila; 09/11/2026; E20/P3/E003; 07:00–09:00; mochila.jpg.
 ```
 
 ### Steps
@@ -40,8 +40,8 @@ Los nombres y registros son datos ficticios de prueba. OBJ-001, OBJ-002 y OBJ-00
 1. Acceder a Registrar un hallazgo.
 2. Completar Persona que reporta con Juan Pérez.
 3. Completar Descripción general con Mochila negra.
-4. Completar Lugar del hallazgo con Laboratorio de Física 1.
-5. Completar Fecha del hallazgo con 09/11/2026.
+4. Completar Lugar del hallazgo con Segunda fila.
+5. Escribir 09112026 en Fecha del hallazgo, verificar 09/11/2026 y seleccionar E20/P3/E003 y 07:00–09:00.
 6. Adjuntar mochila.jpg y comprobar que aparece como fotografía adjunta.
 7. Seleccionar Guardar registro.
 8. Revisar la confirmación y el resumen interno del hallazgo.
@@ -52,8 +52,8 @@ Los nombres y registros son datos ficticios de prueba. OBJ-001, OBJ-002 y OBJ-00
 
 ```markdown
 - Se muestra Registro exitoso y la pantalla Hallazgo registrado.
-- El resumen contiene Juan Pérez, Mochila negra, Laboratorio de Física 1, 09/11/2026 y mochila.jpg.
-- El objeto figura disponible para consulta.
+- El resumen contiene Juan Pérez, Mochila negra, Segunda fila, 09/11/2026, E20/P3/E003, 07:00–09:00 y mochila.jpg.
+- El objeto figura disponible para consulta y los campos de laboratorio y horario permanecen privados.
 - En el sistema implementado, el hallazgo queda guardado con los mismos datos y la fotografía asociada.
 ```
 
@@ -69,14 +69,14 @@ Los nombres y registros son datos ficticios de prueba. OBJ-001, OBJ-002 y OBJ-00
 
 ```markdown
 - El personal de LABFIS está en Registrar un hallazgo.
-- Los campos Persona que reporta, Descripción general, Lugar del hallazgo y Fecha del hallazgo están vacíos.
-- Se adjuntó mochila.jpg para aislar la validación de los datos textuales.
+- Los campos Persona que reporta, Descripción general, Fecha del hallazgo, Laboratorio del hallazgo y Horario del hallazgo están vacíos.
+- Se adjuntó mochila.jpg para aislar la validación de los demás datos.
 ```
 
 ### Steps
 
 ```markdown
-1. Confirmar que los cuatro campos textuales están vacíos y la fotografía está adjunta.
+1. Confirmar que los campos obligatorios de datos están vacíos y la fotografía está adjunta.
 2. Seleccionar Guardar registro.
 3. Revisar el aviso general y los mensajes de cada campo vacío.
 4. Comprobar que la fotografía continúa adjunta.
@@ -86,10 +86,10 @@ Los nombres y registros son datos ficticios de prueba. OBJ-001, OBJ-002 y OBJ-00
 ### Expected Result
 
 ```markdown
-- Se muestra Revisa los campos obligatorios.
+- Se muestra Revisa los datos del hallazgo.
 - Junto a Persona que reporta aparece Ingresa el nombre de quien reporta.
 - Junto a Descripción general aparece Ingresa una descripción del objeto.
-- Junto a Lugar del hallazgo aparece Indica el lugar del hallazgo.
+- Junto a los selectores aparecen Selecciona el laboratorio del hallazgo y Selecciona el horario del hallazgo.
 - Junto a Fecha del hallazgo aparece Ingresa la fecha del hallazgo.
 - La fotografía permanece adjunta y el formulario permanece abierto.
 - No se muestra Registro exitoso ni se crea un hallazgo incompleto en el sistema.
@@ -109,18 +109,20 @@ Los nombres y registros son datos ficticios de prueba. OBJ-001, OBJ-002 y OBJ-00
 - El personal de LABFIS está en Registrar un hallazgo.
 - Persona que reporta: Juan Pérez.
 - Descripción general: Mochila negra.
-- Lugar del hallazgo: Laboratorio de Física 1.
+- Lugar del hallazgo: Segunda fila.
 - Fecha del hallazgo: 09/11/2026.
+- Laboratorio del hallazgo: E20/P3/E003.
+- Horario del hallazgo: 07:00–09:00.
 - No se adjuntó una fotografía.
 ```
 
 ### Steps
 
 ```markdown
-1. Revisar que los cuatro datos textuales están completos y no hay una fotografía adjunta.
+1. Revisar que los demás datos obligatorios están completos y no hay una fotografía adjunta.
 2. Seleccionar Guardar registro.
 3. Revisar el mensaje de validación de la fotografía.
-4. Comprobar que los cuatro valores ingresados permanecen en el formulario.
+4. Comprobar que los valores ingresados permanecen en el formulario.
 5. En el sistema implementado, comprobar que no se creó el hallazgo.
 ```
 
@@ -129,7 +131,7 @@ Los nombres y registros son datos ficticios de prueba. OBJ-001, OBJ-002 y OBJ-00
 ```markdown
 - Se muestra Falta la fotografía.
 - Junto al control de imagen aparece Adjunta una fotografía del objeto.
-- Se conservan Juan Pérez, Mochila negra, Laboratorio de Física 1 y 09/11/2026.
+- Se conservan Juan Pérez, Mochila negra, Segunda fila, 09/11/2026, E20/P3/E003 y 07:00–09:00.
 - El formulario permanece abierto y permite adjuntar la imagen.
 - No se muestra Registro exitoso ni se crea el hallazgo sin fotografía en el sistema.
 ```
