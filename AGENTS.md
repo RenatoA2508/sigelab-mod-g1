@@ -26,6 +26,8 @@ Si el próximo Sprint abarca dos historias, HU-03 y HU-04 pueden aprovechar el c
 
 ## Decisiones de negocio abiertas
 
+La corrección del selector de laboratorio de HU-01 queda pendiente del inventario presencial de la FIS o de su validación por LABFIS. Consultar la [ficha de continuidad del inventario](docs/acceptance/inventario-laboratorios-fis.md) para recuperar las fuentes, registrar los códigos verificados y actualizar el formulario, la validación de PostgreSQL y sus pruebas.
+
 | Tema        | Qué está definido                                                                                             | Qué queda por precisar                                                                                                         |
 | ----------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Custodia    | El encargo general establece 30 días. Las seis historias entregadas no especifican el vencimiento.            | Desde qué fecha se cuentan, qué ocurre al vencer y cómo afecta al catálogo y a las solicitudes abiertas.                       |

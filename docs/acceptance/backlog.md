@@ -17,6 +17,8 @@ Consolidar los criterios de aceptación de las historias de usuario actualizadas
 
 **Historia:** Como personal encargado de LABFIS, quiero registrar los objetos encontrados en los laboratorios, incluyendo nombre de la persona que lo reportó, descripción del objeto, fotografía, lugar y fecha del hallazgo, para facilitar su identificación y posterior recuperación por parte de sus propietarios.
 
+Queda pendiente completar el selector con el [inventario vigente de laboratorios FIS](inventario-laboratorios-fis.md).
+
 ### Criterios de aceptación
 
 - **CA-01:** El encargado puede registrar un objeto con reportante, descripción, fotografía, fecha, laboratorio y horario. Lugar admite una descripción opcional. El laboratorio y el horario se muestran en la confirmación del personal.
