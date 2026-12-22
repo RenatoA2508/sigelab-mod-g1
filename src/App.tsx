@@ -14,6 +14,9 @@ const Catalog = lazy(() =>
 const Register = lazy(() =>
   import('./features/objects/RegisterPage').then((m) => ({ default: m.RegisterPage })),
 )
+const ObjectDetail = lazy(() =>
+  import('./features/objects/ObjectDetailPage').then((m) => ({ default: m.ObjectDetailPage })),
+)
 const Confirmation = lazy(() =>
   import('./features/objects/ConfirmationPage').then((m) => ({ default: m.ConfirmationPage })),
 )
@@ -60,6 +63,7 @@ export function App() {
                 <Route element={<Layout />}>
                   <Route index element={<Navigate to="/objetos" replace />} />
                   <Route path="objetos" element={<Catalog />} />
+                  <Route path="objetos/:id" element={<ObjectDetail />} />
                   <Route path="acceso" element={<AccessPage />} />
                   <Route element={<RequireStaff />}>
                     <Route path="registrar" element={<Register />} />

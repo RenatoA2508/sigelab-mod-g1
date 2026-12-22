@@ -812,3 +812,16 @@ textarea[aria-invalid='true'],
     animation: none;
   }
 }
+.catalog-search {
+  margin-block: 14px 18px;
+}
+.catalog-search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.object-card h3 a:hover,
+.object-card h3 a:focus-visible {
+  text-decoration: underline;
+}

@@ -49,6 +49,10 @@ export type Database = {
     Functions: {
       get_internal_found_object: { Args: { p_id: string }; Returns: Json }
       is_labfis_staff: { Args: never; Returns: boolean }
+      search_found_objects: {
+        Args: { p_description: string; p_location: string }
+        Returns: Database['public']['Tables']['found_objects']['Row'][]
+      }
       register_found_object: {
         Args: {
           p_description: string

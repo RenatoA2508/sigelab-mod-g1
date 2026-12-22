@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../../lib/supabase'
 import { AppError } from '../../lib/errors'
@@ -37,14 +38,22 @@ async function photos<T extends { photo_path: string }>(
   return rows.map((row) => ({ ...row, photoUrl: urls.get(row.photo_path) || null }))
 }
 
+export type ObjectFilters = { description: string; location: string }
+
 export async function listAvailableObjects(
   page: number,
   signal?: AbortSignal,
+  filters?: ObjectFilters,
 ): Promise<{ objects: PublicObject[]; count: number }> {
-  let request = supabase
-    .from('found_objects')
-    .select('*', { count: 'exact' })
-    .eq('status', 'available')
+  const source =
+    filters && (filters.description || filters.location)
+      ? supabase.rpc(
+          'search_found_objects',
+          { p_description: filters.description, p_location: filters.location },
+          { count: 'exact' },
+        )
+      : supabase.from('found_objects').select('*', { count: 'exact' }).eq('status', 'available')
+  let request = source
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
     .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1)
@@ -52,6 +61,31 @@ export async function listAvailableObjects(
   const { data, error, count } = await request
   if (error) throw new AppError('No pudimos cargar los objetos encontrados. Inténtalo de nuevo.')
   return { objects: await photos(data ?? []), count: count ?? 0 }
+}
+
+export async function getAvailableObject(
+  id: string,
+  signal: AbortSignal,
+): Promise<PublicObject | null> {
+  const { data, error } = await supabase
+    .from('found_objects')
+    .select('*')
+    .eq('id', id)
+    .eq('status', 'available')
+    .abortSignal(signal)
+    .maybeSingle()
+  if (error) throw new AppError('No pudimos consultar el objeto. Inténtalo de nuevo.')
+  return data ? (await photos([data]))[0] : null
+}
+
+export function availableObjectQuery(id: string) {
+  return queryOptions({
+    queryKey: ['public-object', id],
+    queryFn: ({ signal }) => getAvailableObject(id, signal),
+    enabled: z.uuid().safeParse(id).success,
+    staleTime: 0,
+    refetchInterval: 30_000,
+  })
 }
 
 export async function getInternalObject(id: string): Promise<InternalObject | null> {

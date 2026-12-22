@@ -1,5 +1,6 @@
-import type { Dispatch, SetStateAction } from 'react'
+import type { Dispatch, ReactNode, SetStateAction } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { Archive, ArrowLeft, ArrowRight } from 'lucide-react'
 import { PAGE_SIZE } from './api'
 import { displayDate, type PublicObject } from './model'
@@ -11,9 +12,11 @@ type Props = {
   query: UseQueryResult<{ objects: PublicObject[]; count: number }, Error>
   page: number
   setPage: Dispatch<SetStateAction<number>>
+  isFiltered: boolean
+  searchForm: ReactNode
 }
 
-export function CatalogView({ query, page, setPage }: Props) {
+export function CatalogView({ query, page, setPage, isFiltered, searchForm }: Props) {
   return (
     <section className="panel catalog-panel">
       <div className="catalog-toolbar">
@@ -28,6 +31,7 @@ export function CatalogView({ query, page, setPage }: Props) {
           Actualizar listado
         </button>
       </div>
+      {searchForm}
       {query.isPending ? (
         <Loading label="Cargando objetos encontrados…" />
       ) : query.isError ? (
@@ -43,11 +47,13 @@ export function CatalogView({ query, page, setPage }: Props) {
               <div className="empty-icon">
                 <Archive size={32} aria-hidden="true" />
               </div>
-              <h3 id="empty-heading">No hay objetos disponibles</h3>
+              <h3 id="empty-heading">
+                {isFiltered ? 'No encontramos coincidencias' : 'No hay objetos disponibles'}
+              </h3>
               <p>
-                No hay hallazgos disponibles para consulta en este momento.
-                <br />
-                Vuelve a revisar más tarde.
+                {isFiltered
+                  ? 'Prueba con otras características o con otro lugar.'
+                  : 'No hay hallazgos disponibles para consulta en este momento.'}
               </p>
             </section>
           ) : query.data.objects.length === 0 ? (
@@ -71,7 +77,9 @@ export function CatalogView({ query, page, setPage }: Props) {
                     <span className="availability">Disponible</span>
                   </div>
                   <div className="object-card-body">
-                    <h3>{object.description}</h3>
+                    <h3>
+                      <Link to={`/objetos/${object.id}`}>{object.description}</Link>
+                    </h3>
                     <div className="object-card-meta">
                       {object.found_location && <p>{object.found_location}</p>}
                       <p>

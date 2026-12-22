@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
 import { CatalogPage } from './CatalogPage'
 import { listAvailableObjects } from './api'
 import { AppError } from '../../lib/errors'
@@ -11,7 +13,9 @@ function renderPage() {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <CatalogPage />
+      <MemoryRouter>
+        <CatalogPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -50,5 +54,20 @@ describe('HU-02: estados del catálogo', () => {
     renderPage()
     expect(await screen.findByRole('alert')).toHaveTextContent('Servicio no disponible')
     expect(screen.queryByText('No hay objetos disponibles')).not.toBeInTheDocument()
+  })
+  it('envía los filtros al servidor y distingue una búsqueda sin coincidencias', async () => {
+    vi.mocked(listAvailableObjects).mockResolvedValue({ objects: [], count: 0 })
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(screen.getByLabelText('Características'), ' Mochila ')
+    await user.type(screen.getByLabelText('Lugar del hallazgo'), 'Pasillo')
+    await user.click(screen.getByRole('button', { name: 'Buscar' }))
+    expect(await screen.findByText('No encontramos coincidencias')).toBeVisible()
+    expect(listAvailableObjects).toHaveBeenLastCalledWith(0, expect.any(AbortSignal), {
+      description: 'Mochila',
+      location: 'Pasillo',
+    })
+    await user.click(screen.getByRole('button', { name: 'Limpiar búsqueda' }))
+    expect(await screen.findByText('No hay objetos disponibles')).toBeVisible()
   })
 })

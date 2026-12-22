@@ -78,6 +78,25 @@ async function register(overrides: unknown[] = []) {
 }
 
 describe('PostgreSQL: registro, privacidad y reglas RLS', () => {
+  it('busca por descripción y lugar sobre todos los disponibles sin interpretar comodines', async () => {
+    await db.query(
+      `insert into public.found_objects(description, found_location, found_on, photo_path, status, id)
+       select 'Cuaderno ' || i, 'Entrada', '2026-11-09', i || '.jpg', 'available', gen_random_uuid()
+       from generate_series(1, 13) i`,
+    )
+    await asRole('authenticated', STAFF, () => register())
+    const search = (description: string, location: string) =>
+      asRole('anon', null, () =>
+        db.query('select id from public.search_found_objects($1, $2)', [description, location]),
+      )
+    expect((await search('MOCHILA', '')).rows).toEqual([{ id: OBJECT }])
+    expect((await search('', 'segunda')).rows).toEqual([{ id: OBJECT }])
+    expect((await search('cuaderno', 'entrada')).rows).toHaveLength(13)
+    expect((await search('mochila', 'entrada')).rows).toHaveLength(0)
+    expect((await search('%', '')).rows).toHaveLength(0)
+    await db.query("update public.found_objects set status = 'returned' where id = $1", [OBJECT])
+    expect((await search('mochila', '')).rows).toHaveLength(0)
+  })
   it('persiste el laboratorio y el horario en el registro interno', async () => {
     const value = await asRole('authenticated', STAFF, () => register())
     expect(value.rows[0].result).toMatchObject({
