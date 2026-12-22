@@ -55,6 +55,7 @@ export function RegisterPage() {
     defaultValues: {
       reporter: '',
       description: '',
+      reservedTraits: '',
       location: '',
       date: '',
       laboratory: '',
@@ -76,6 +77,7 @@ export function RegisterPage() {
     const fingerprint = JSON.stringify([
       values.reporter,
       values.description,
+      values.reservedTraits,
       values.location,
       values.date,
       values.laboratory,
@@ -302,6 +304,29 @@ export function RegisterPage() {
                   {errors.description && (
                     <p id="description-error" className="field-error">
                       {errors.description.message}
+                    </p>
+                  )}
+                </div>
+                <div className="field field--full">
+                  <label htmlFor="reservedTraits">
+                    Rasgos privados <span aria-hidden="true">*</span>
+                  </label>
+                  <textarea
+                    id="reservedTraits"
+                    rows={3}
+                    placeholder="Ej. Inscripción en el interior"
+                    maxLength={2000}
+                    required
+                    {...register('reservedTraits')}
+                    aria-invalid={!!errors.reservedTraits}
+                    aria-describedby={`reserved-help${errors.reservedTraits ? ' reserved-error' : ''}`}
+                  />
+                  <p id="reserved-help" className="field-help">
+                    Solo el personal de LABFIS verá estos datos al verificar la propiedad.
+                  </p>
+                  {errors.reservedTraits && (
+                    <p id="reserved-error" className="field-error">
+                      {errors.reservedTraits.message}
                     </p>
                   )}
                 </div>

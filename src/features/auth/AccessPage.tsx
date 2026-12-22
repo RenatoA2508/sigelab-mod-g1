@@ -75,7 +75,10 @@ export function AccessPage() {
   }, [])
   const from: unknown = location.state?.from
   const destination =
-    typeof from === 'string' && /^\/(registrar|hallazgos\/[0-9a-f-]+\/confirmacion)$/.test(from)
+    typeof from === 'string' &&
+    /^\/(registrar|hallazgos\/[0-9a-f-]+\/confirmacion|gestion\/solicitudes(?:\/[0-9a-f-]+)?)$/.test(
+      from,
+    )
       ? from
       : '/registrar'
   if (loading) return <Loading label="Comprobando sesión…" />

@@ -67,12 +67,13 @@ async function register(overrides: unknown[] = []) {
     'mochila.jpg',
     'E20/P3/E003',
     '07:00–09:00',
+    'Iniciales en el bolsillo interior',
   ]
   overrides.forEach((value, index) => {
     if (value !== undefined) args[index] = value
   })
   return db.query<{ result: Record<string, unknown> }>(
-    'select public.register_found_object($1::uuid,$2,$3,$4,$5::date,$6,$7,$8,$9) as result',
+    'select public.register_found_object($1::uuid,$2,$3,$4,$5::date,$6,$7,$8,$9,$10) as result',
     args,
   )
 }
@@ -105,6 +106,7 @@ describe('PostgreSQL: registro, privacidad y reglas RLS', () => {
       photo_original_name: 'mochila.jpg',
       found_laboratory: 'E20/P3/E003',
       found_time_slot: '07:00–09:00',
+      reserved_traits: 'Iniciales en el bolsillo interior',
       status: 'available',
     })
     const report = await db.query('select * from private.found_object_reports')
@@ -120,10 +122,10 @@ describe('PostgreSQL: registro, privacidad y reglas RLS', () => {
     await db.exec(`update auth.users set email_confirmed_at=null where id='${STAFF}'`)
     await expect(asRole('authenticated', STAFF, () => register())).rejects.toThrow(/exclusivo/)
   })
-  it.each([1, 2])(
+  it.each([1, 2, 9])(
     'rechaza el campo textual vacío en la posición %s sin crear registros parciales',
     async (index) => {
-      const changes = Array.from({ length: 9 }, () => undefined as unknown)
+      const changes = Array.from({ length: 10 }, () => undefined as unknown)
       changes[index] = '   '
       await expect(asRole('authenticated', STAFF, () => register(changes))).rejects.toThrow(
         /obligatorios/,
@@ -220,6 +222,7 @@ describe('PostgreSQL: registro, privacidad y reglas RLS', () => {
       found_location: 'Pasillo',
       found_laboratory: null,
       found_time_slot: null,
+      reserved_traits: null,
     })
   })
   it('el público solo ve disponibles y nunca puede leer la identidad del reportante', async () => {
@@ -229,6 +232,7 @@ describe('PostgreSQL: registro, privacidad y reglas RLS', () => {
     expect(visible.rows[0]).not.toHaveProperty('reporter_name')
     expect(visible.rows[0]).not.toHaveProperty('found_laboratory')
     expect(visible.rows[0]).not.toHaveProperty('found_time_slot')
+    expect(visible.rows[0]).not.toHaveProperty('reserved_traits')
     await expect(
       asRole('anon', null, () => db.query('select * from private.found_object_reports')),
     ).rejects.toThrow(/permission denied/)
@@ -280,5 +284,182 @@ describe('PostgreSQL: registro, privacidad y reglas RLS', () => {
         db.query('insert into public.found_objects(id) values ($1)', [OBJECT]),
       ),
     ).rejects.toThrow(/permission denied/)
+  })
+})
+
+const TOKEN = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+const SECOND_TOKEN = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+const OPERATION = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+
+function submitRecovery(token = TOKEN, identification = '0123456789') {
+  return asRole('anon', null, () =>
+    db.query('select public.submit_recovery_request($1, $2, $3, $4, $5, $6)', [
+      OBJECT,
+      token,
+      'Persona Solicitante',
+      identification,
+      '2026-11-08',
+      '10:30',
+    ]),
+  )
+}
+
+async function createRecoveryFixture() {
+  await asRole('authenticated', STAFF, () => register())
+  await submitRecovery()
+  return (await db.query<{ id: string }>('select id from private.recovery_requests')).rows[0].id
+}
+
+async function trackRecovery(token = TOKEN) {
+  const { rows } = await asRole('anon', null, () =>
+    db.query<{ result: Record<string, string> | null }>(
+      'select public.get_recovery_status($1) as result',
+      [token],
+    ),
+  )
+  return rows[0].result
+}
+
+function verifyRecovery(id: string, confirmed: boolean, user = STAFF) {
+  return asRole('authenticated', user, () =>
+    db.query('select public.verify_recovery_request($1, $2, $3)', [
+      id,
+      confirmed,
+      'Verificación presencial',
+    ]),
+  )
+}
+
+function handover(id: string, operation = OPERATION) {
+  return asRole('authenticated', STAFF, () =>
+    db.query('select public.confirm_object_return($1, $2, $3, $4)', [
+      id,
+      'Personal de prueba',
+      operation,
+      `${STAFF}/${id}/${operation}.jpg`,
+    ]),
+  )
+}
+
+describe('PostgreSQL: recuperación, verificación y entrega', () => {
+  it('acepta una solicitud activa, conserva disponible el objeto y devuelve solo estado con el enlace correcto', async () => {
+    const id = await createRecoveryFixture()
+    await submitRecovery()
+    await expect(submitRecovery(SECOND_TOKEN)).rejects.toMatchObject({ code: '23505' })
+    expect(await trackRecovery()).toEqual({ status: 'pending', created_at: expect.any(String) })
+    expect(await trackRecovery(SECOND_TOKEN)).toBeNull()
+    expect(await trackRecovery(id)).toBeNull()
+    const visible = await asRole('anon', null, () =>
+      db.query('select status from public.found_objects where id = $1', [OBJECT]),
+    )
+    expect(visible.rows).toEqual([{ status: 'available' }])
+  })
+
+  it('exige cédula válida y no ofrece nuevas solicitudes sobre un objeto devuelto', async () => {
+    await asRole('authenticated', STAFF, () => register())
+    await expect(submitRecovery(TOKEN, '1234')).rejects.toMatchObject({ code: '22023' })
+    await db.query("update public.found_objects set status = 'returned' where id = $1", [OBJECT])
+    await expect(submitRecovery()).rejects.toMatchObject({ code: 'P0002' })
+  })
+
+  it('reserva identidad, rasgos, verificación y entrega al personal autorizado', async () => {
+    const id = await createRecoveryFixture()
+    await expect(
+      asRole('anon', null, () => db.query('select * from public.list_recovery_requests()')),
+    ).rejects.toMatchObject({ code: '42501' })
+    await expect(
+      asRole('authenticated', OTHER, () =>
+        db.query('select * from public.list_recovery_requests()'),
+      ),
+    ).rejects.toMatchObject({ code: '42501' })
+    await expect(
+      asRole('authenticated', OTHER, () =>
+        db.query('select public.get_staff_recovery_request($1)', [id]),
+      ),
+    ).rejects.toMatchObject({ code: '42501' })
+    await expect(
+      asRole('authenticated', OTHER, () =>
+        db.query('select public.confirm_object_return($1, $2, $3, $4)', [
+          id,
+          'Nombre',
+          OPERATION,
+          'path',
+        ]),
+      ),
+    ).rejects.toMatchObject({ code: '42501' })
+    await expect(verifyRecovery(id, true, OTHER)).rejects.toMatchObject({ code: '42501' })
+    const staffList = await asRole('authenticated', STAFF, () =>
+      db.query('select * from public.list_recovery_requests()'),
+    )
+    expect(staffList.rows[0]).toMatchObject({ id, description: 'Mochila negra', status: 'pending' })
+    expect(staffList.rows[0]).not.toHaveProperty('claimant_id')
+    const staffDetail = await asRole('authenticated', STAFF, () =>
+      db.query<{ result: object }>('select public.get_staff_recovery_request($1) as result', [id]),
+    )
+    expect(staffDetail.rows[0].result).toMatchObject({
+      claimant_id: '0123456789',
+      reserved_traits: 'Iniciales en el bolsillo interior',
+    })
+    expect(staffDetail.rows[0].result).not.toHaveProperty('tracking_hash')
+  })
+
+  it('rechaza una entrega sin propiedad confirmada y admite otra solicitud tras un rechazo', async () => {
+    const id = await createRecoveryFixture()
+    await expect(handover(id)).rejects.toMatchObject({ code: 'P0001' })
+    await verifyRecovery(id, false)
+    expect(await trackRecovery()).toMatchObject({ status: 'rejected' })
+    await expect(handover(id)).rejects.toMatchObject({ code: 'P0001' })
+    await submitRecovery(SECOND_TOKEN)
+    expect(await trackRecovery(SECOND_TOKEN)).toMatchObject({ status: 'pending' })
+  })
+
+  it('exige una fotografía privada, conserva la evidencia y registra una sola devolución', async () => {
+    const id = await createRecoveryFixture()
+    await verifyRecovery(id, true)
+    expect(await trackRecovery()).toMatchObject({ status: 'verified' })
+    await expect(submitRecovery(SECOND_TOKEN)).rejects.toMatchObject({ code: '23505' })
+    await expect(handover(id)).rejects.toMatchObject({ code: '22023' })
+    const evidence = `${STAFF}/${id}/${OPERATION}.jpg`
+    await asRole('authenticated', STAFF, () =>
+      db.query(
+        'insert into storage.objects(bucket_id, name, metadata) values (\'return-evidence\', $1, \'{"mimetype":"image/jpeg"}\')',
+        [evidence],
+      ),
+    )
+    for (const [role, user] of [
+      ['anon', null],
+      ['authenticated', OTHER],
+    ] as const) {
+      expect(
+        (
+          await asRole(role, user, () =>
+            db.query("select name from storage.objects where bucket_id = 'return-evidence'"),
+          )
+        ).rows,
+      ).toHaveLength(0)
+    }
+    await handover(id)
+    await handover(id)
+    await expect(handover(id, SECOND_TOKEN)).rejects.toMatchObject({ code: 'P0002' })
+    expect(await trackRecovery()).toMatchObject({ status: 'returned' })
+    const staffDetail = await asRole('authenticated', STAFF, () =>
+      db.query<{ result: object }>('select public.get_staff_recovery_request($1) as result', [id]),
+    )
+    expect(staffDetail.rows[0].result).toMatchObject({
+      handover_staff_name: 'Personal de prueba',
+      handover_photo_path: evidence,
+      handed_over_at: expect.any(String),
+    })
+    expect(
+      (
+        await asRole('authenticated', STAFF, () =>
+          db.query('delete from storage.objects where name = $1 returning id', [evidence]),
+        )
+      ).rows,
+    ).toHaveLength(0)
+    expect(
+      (await asRole('anon', null, () => db.query('select id from public.found_objects'))).rows,
+    ).toHaveLength(0)
+    await expect(submitRecovery(SECOND_TOKEN)).rejects.toMatchObject({ code: 'P0002' })
   })
 })

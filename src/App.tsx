@@ -17,6 +17,18 @@ const Register = lazy(() =>
 const ObjectDetail = lazy(() =>
   import('./features/objects/ObjectDetailPage').then((m) => ({ default: m.ObjectDetailPage })),
 )
+const RecoveryRequest = lazy(() =>
+  import('./features/recovery/RequestPage').then((m) => ({ default: m.RequestPage })),
+)
+const Tracking = lazy(() =>
+  import('./features/recovery/TrackingPage').then((m) => ({ default: m.TrackingPage })),
+)
+const StaffRequests = lazy(() =>
+  import('./features/recovery/StaffRequestsPage').then((m) => ({ default: m.StaffRequestsPage })),
+)
+const StaffRequest = lazy(() =>
+  import('./features/recovery/StaffRequestPage').then((m) => ({ default: m.StaffRequestPage })),
+)
 const Confirmation = lazy(() =>
   import('./features/objects/ConfirmationPage').then((m) => ({ default: m.ConfirmationPage })),
 )
@@ -64,10 +76,14 @@ export function App() {
                   <Route index element={<Navigate to="/objetos" replace />} />
                   <Route path="objetos" element={<Catalog />} />
                   <Route path="objetos/:id" element={<ObjectDetail />} />
+                  <Route path="objetos/:id/recuperar" element={<RecoveryRequest />} />
+                  <Route path="seguimiento" element={<Tracking />} />
                   <Route path="acceso" element={<AccessPage />} />
                   <Route element={<RequireStaff />}>
                     <Route path="registrar" element={<Register />} />
                     <Route path="hallazgos/:id/confirmacion" element={<Confirmation />} />
+                    <Route path="gestion/solicitudes" element={<StaffRequests />} />
+                    <Route path="gestion/solicitudes/:id" element={<StaffRequest />} />
                   </Route>
                   <Route
                     path="*"

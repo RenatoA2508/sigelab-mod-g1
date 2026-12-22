@@ -287,6 +287,9 @@ h3 {
   color: white;
   background: var(--blue);
 }
+.staff-tabs {
+  margin-bottom: 18px;
+}
 .panel,
 .narrow-page,
 .unavailable {
@@ -824,4 +827,48 @@ textarea[aria-invalid='true'],
 .object-card h3 a:hover,
 .object-card h3 a:focus-visible {
   text-decoration: underline;
+}
+.recovery-panel,
+.recovery-list {
+  margin-block: 16px;
+}
+.recovery-panel fieldset {
+  width: 100%;
+}
+.recovery-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.recovery-list-item {
+  display: grid;
+  gap: 5px;
+  padding: 16px;
+}
+.recovery-list-item a {
+  color: var(--blue);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.recovery-list-item time,
+.recovery-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.recovery-facts dd {
+  margin: 4px 0 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.handover-evidence {
+  display: block;
+  width: min(100%, 320px);
+  max-height: 380px;
+  object-fit: contain;
 }

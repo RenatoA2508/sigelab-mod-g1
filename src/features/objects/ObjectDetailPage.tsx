@@ -64,6 +64,9 @@ export function ObjectDetailPage() {
           alt="Fotografía del hallazgo"
         />
       </article>
+      <Link className="button button--primary" to={`/objetos/${id}/recuperar`}>
+        Solicitar recuperación
+      </Link>
     </section>
   )
 }

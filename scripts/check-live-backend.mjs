@@ -51,6 +51,7 @@ const args = {
   p_id: env.E2E_OBJECT_ID,
   p_reporter_name: 'Juan Pérez',
   p_description: 'Mochila negra',
+  p_reserved_traits: 'Iniciales en el bolsillo interior',
   p_found_location: 'Segunda fila',
   p_found_laboratory: 'E20/P3/E003',
   p_found_time_slot: '07:00–09:00',

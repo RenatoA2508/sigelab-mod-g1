@@ -47,8 +47,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      confirm_object_return: {
+        Args: { p_id: string; p_staff_name: string; p_operation_id: string; p_photo_path: string }
+        Returns: undefined
+      }
       get_internal_found_object: { Args: { p_id: string }; Returns: Json }
+      get_recovery_status: { Args: { p_tracking_token: string }; Returns: Json }
+      get_staff_recovery_request: { Args: { p_id: string }; Returns: Json }
+      is_registered_return_photo: { Args: { p_path: string }; Returns: boolean }
       is_labfis_staff: { Args: never; Returns: boolean }
+      list_recovery_requests: {
+        Args: never
+        Returns: { id: string; description: string; status: string; created_at: string }[]
+      }
       search_found_objects: {
         Args: { p_description: string; p_location: string }
         Returns: Database['public']['Tables']['found_objects']['Row'][]
@@ -64,8 +75,24 @@ export type Database = {
           p_photo_name: string
           p_photo_path: string
           p_reporter_name: string
+          p_reserved_traits: string
         }
         Returns: Json
+      }
+      submit_recovery_request: {
+        Args: {
+          p_object_id: string
+          p_tracking_token: string
+          p_claimant_name: string
+          p_claimant_id: string
+          p_lost_on: string
+          p_lost_at: string
+        }
+        Returns: undefined
+      }
+      verify_recovery_request: {
+        Args: { p_id: string; p_confirmed: boolean; p_note: string }
+        Returns: undefined
       }
     }
     Enums: {

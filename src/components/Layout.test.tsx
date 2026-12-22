@@ -48,6 +48,7 @@ it.each([
   expect(screen.getByRole('heading', { name: 'Objetos encontrados' })).toBeVisible()
   expect(screen.queryByRole('navigation', { name: 'Gestión de objetos perdidos' })).toBeNull()
   expect(screen.queryByRole('link', { name: 'Registrar hallazgo' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Solicitudes de recuperación' })).toBeNull()
 })
 
 it('muestra el registro en la navegación del personal autorizado', () => {
@@ -56,5 +57,9 @@ it('muestra el registro en la navegación del personal autorizado', () => {
   expect(screen.getByRole('link', { name: 'Registrar hallazgo' })).toHaveAttribute(
     'href',
     '/registrar',
+  )
+  expect(screen.getByRole('link', { name: 'Solicitudes de recuperación' })).toHaveAttribute(
+    'href',
+    '/gestion/solicitudes',
   )
 })

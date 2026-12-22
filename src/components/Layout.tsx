@@ -37,6 +37,7 @@ export function Layout() {
   const staffView = Boolean(session && isStaff && !loading && !roleError)
   const catalog = useMatch('/objetos')
   const register = useMatch('/registrar')
+  const recovery = useMatch('/gestion/solicitudes/*')
   const [error, setError] = useState(false)
   const drawer = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -114,22 +115,25 @@ export function Layout() {
               Sesión autorizada de LABFIS
             </p>
           )}
-          {(catalog || (register && staffView)) && (
+          {(catalog || (staffView && register)) && (
             <header className="page-intro">
               <p className="eyebrow">Módulo 01 · SIGELAB</p>
               <h1>Objetos perdidos</h1>
               <p className="lead">
                 {staffView
-                  ? 'Registro y consulta de objetos encontrados en los laboratorios.'
+                  ? 'Registro, consulta y devolución de objetos encontrados.'
                   : 'Consulta los objetos encontrados en los laboratorios.'}
               </p>
-              {staffView && (
-                <nav className="tabs" aria-label="Gestión de objetos perdidos">
-                  <NavLink to="/objetos">Consultar objetos</NavLink>
-                  <NavLink to="/registrar">Registrar hallazgo</NavLink>
-                </nav>
-              )}
             </header>
+          )}
+          {staffView && (catalog || register || recovery) && (
+            <nav className="tabs staff-tabs" aria-label="Gestión de objetos perdidos">
+              <NavLink to="/objetos" end>
+                Consultar objetos
+              </NavLink>
+              <NavLink to="/registrar">Registrar hallazgo</NavLink>
+              <NavLink to="/gestion/solicitudes">Solicitudes de recuperación</NavLink>
+            </nav>
           )}
           <Outlet />
         </main>

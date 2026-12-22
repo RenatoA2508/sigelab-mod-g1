@@ -4,6 +4,7 @@ import { displayDate, isCalendarDate, registrationSchema } from './model'
 const valid = {
   reporter: 'Juan Pérez',
   description: 'Mochila negra',
+  reservedTraits: 'Iniciales en el bolsillo interior',
   location: 'Segunda fila',
   laboratory: 'E20/P3/E003',
   timeSlot: '07:00–09:00',
@@ -20,6 +21,7 @@ describe('datos de registro', () => {
     const result = registrationSchema.safeParse({
       reporter: ' ',
       description: '',
+      reservedTraits: '',
       location: '',
       laboratory: '',
       timeSlot: '',
@@ -28,7 +30,15 @@ describe('datos de registro', () => {
     expect(result.success).toBe(false)
     if (!result.success)
       expect(new Set(result.error.issues.map((issue) => issue.path[0]))).toEqual(
-        new Set(['reporter', 'description', 'laboratory', 'timeSlot', 'date', 'photo']),
+        new Set([
+          'reporter',
+          'description',
+          'reservedTraits',
+          'laboratory',
+          'timeSlot',
+          'date',
+          'photo',
+        ]),
       )
   })
   it('requiere una fotografía real seleccionada', () => {

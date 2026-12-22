@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { AppError } from '../../lib/errors'
 import {
   hasValidImageSignature,
+  PHOTO_EXTENSIONS,
   type InternalObject,
   type PublicObject,
   type Registration,
@@ -17,6 +18,7 @@ const internalSchema = z.object({
   found_location: z.string().nullable(),
   found_laboratory: z.string().nullable(),
   found_time_slot: z.string().nullable(),
+  reserved_traits: z.string().nullable(),
   found_on: z.string(),
   photo_path: z.string(),
   status: z.enum(['available', 'returned']),
@@ -106,9 +108,7 @@ export async function createFoundObject(
 ): Promise<InternalObject> {
   if (!(await hasValidImageSignature(input.photo)))
     throw new AppError('La imagen no corresponde a un archivo JPG, PNG o WebP válido.', 'photo')
-  const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[
-    input.photo.type
-  ]
+  const extension = PHOTO_EXTENSIONS[input.photo.type]
   if (!extension) throw new AppError('Selecciona una imagen JPG, PNG o WebP.', 'photo')
   const path = `${userId}/${id}/photo.${extension}`
   const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, input.photo, {
@@ -124,6 +124,7 @@ export async function createFoundObject(
     p_id: id,
     p_reporter_name: input.reporter,
     p_description: input.description,
+    p_reserved_traits: input.reservedTraits,
     p_found_location: input.location,
     p_found_on: input.date,
     p_found_laboratory: input.laboratory,

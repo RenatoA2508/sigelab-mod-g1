@@ -62,6 +62,7 @@ export function ConfirmationPage() {
               ['Fecha del hallazgo', displayDate(object.found_on)],
               ['Laboratorio del hallazgo', object.found_laboratory],
               ['Horario del hallazgo', object.found_time_slot],
+              ['Rasgos privados', object.reserved_traits],
               ['Fotografía', object.photo_original_name],
             ]
               .filter(([, value]) => value !== null)

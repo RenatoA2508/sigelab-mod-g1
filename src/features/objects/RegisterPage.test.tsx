@@ -29,6 +29,7 @@ function setup() {
 async function fill(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/Persona que reporta/), 'Juan Pérez')
   await user.type(screen.getByLabelText(/Descripción general/), 'Mochila negra')
+  await user.type(screen.getByLabelText(/Rasgos privados/), 'Iniciales en el bolsillo interior')
   await user.selectOptions(screen.getByLabelText(/Laboratorio del hallazgo/), 'E20/P3/E003')
   await user.selectOptions(screen.getByLabelText(/Horario del hallazgo/), '07:00–09:00')
   await user.type(screen.getByLabelText(/Fecha del hallazgo/), '09112026')
@@ -48,6 +49,7 @@ describe('HU-01: formulario conectado al servicio', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar registro' }))
     expect(await screen.findByText('Ingresa el nombre de quien reporta.')).toBeVisible()
     expect(screen.getByText('Ingresa una descripción del objeto.')).toBeVisible()
+    expect(screen.getByText('Describe al menos un rasgo privado del objeto.')).toBeVisible()
     expect(screen.getByText('Selecciona el laboratorio del hallazgo.')).toBeVisible()
     expect(screen.getByText('Selecciona el horario del hallazgo.')).toBeVisible()
     expect(screen.getByText('Ingresa la fecha del hallazgo.')).toBeVisible()
@@ -78,6 +80,7 @@ describe('HU-01: formulario conectado al servicio', () => {
       expect.objectContaining({
         reporter: 'Juan Pérez',
         description: 'Mochila negra',
+        reservedTraits: 'Iniciales en el bolsillo interior',
         date: '2026-11-09',
         location: '',
         laboratory: 'E20/P3/E003',

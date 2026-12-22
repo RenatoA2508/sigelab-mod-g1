@@ -39,6 +39,11 @@ export const registrationSchema = z.object({
     .trim()
     .min(1, 'Ingresa una descripción del objeto.')
     .max(2000, 'Usa un máximo de 2000 caracteres.'),
+  reservedTraits: z
+    .string()
+    .trim()
+    .min(1, 'Describe al menos un rasgo privado del objeto.')
+    .max(2000, 'Usa un máximo de 2000 caracteres.'),
   location: z.string().trim().max(200, 'Usa un máximo de 200 caracteres.'),
   laboratory: z
     .string()
@@ -53,15 +58,25 @@ export const registrationSchema = z.object({
     .regex(/^\d{2}\/\d{2}\/\d{4}$/, dateFormatError)
     .transform(dateToIso)
     .refine(isCalendarDate, dateFormatError),
-  photo: z
-    .custom<File>((value) => value instanceof File, 'Adjunta una fotografía del objeto.')
+  photo: photoSchema(),
+})
+
+export function photoSchema(requiredMessage = 'Adjunta una fotografía del objeto.') {
+  return z
+    .custom<File>((value) => value instanceof File, requiredMessage)
     .refine((file) => !file || file.size > 0, 'La imagen está vacía.')
     .refine((file) => !file || file.size <= PHOTO_LIMIT, 'La imagen debe pesar como máximo 10 MB.')
     .refine(
       (file) => !file || PHOTO_TYPES.includes(file.type),
       'Selecciona una imagen JPG, PNG o WebP.',
-    ),
-})
+    )
+}
+
+export const PHOTO_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+}
 
 export function isCalendarDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000-')) return false
@@ -96,6 +111,7 @@ export type InternalObject = PublicObject & {
   photo_original_name: string
   found_laboratory: string | null
   found_time_slot: string | null
+  reserved_traits: string | null
 }
 
 export function displayDate(value: string): string {
