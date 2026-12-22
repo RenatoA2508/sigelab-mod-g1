@@ -22,6 +22,13 @@ const fields = [
     max: '9999-12-31',
   },
   { name: 'time', label: 'Hora aproximada de pérdida', type: 'time' },
+  {
+    name: 'location',
+    label: 'Lugar aproximado de pérdida',
+    type: 'text',
+    maxLength: 200,
+    placeholder: 'Ej. Pasillo del tercer piso',
+  },
 ] as const
 
 export function RequestPage() {
@@ -37,7 +44,7 @@ export function RequestPage() {
     formState: { errors, isSubmitting },
   } = useForm<RecoveryRequest>({
     resolver: zodResolver(requestSchema),
-    defaultValues: { name: '', identification: '', date: '', time: '' },
+    defaultValues: { name: '', identification: '', date: '', time: '', location: '' },
   })
 
   useEffect(() => {
@@ -51,6 +58,7 @@ export function RequestPage() {
       values.identification,
       values.date,
       values.time,
+      values.location,
     ])
     if (operation.current?.fingerprint !== fingerprint)
       operation.current = { fingerprint, token: crypto.randomUUID() }

@@ -87,11 +87,18 @@ export type Database = {
           p_claimant_id: string
           p_lost_on: string
           p_lost_at: string
+          p_lost_location: string
         }
         Returns: undefined
       }
       verify_recovery_request: {
-        Args: { p_id: string; p_confirmed: boolean; p_note: string }
+        Args: {
+          p_id: string
+          p_confirmed: boolean
+          p_note: string
+          p_question: string
+          p_answer: string
+        }
         Returns: undefined
       }
     }

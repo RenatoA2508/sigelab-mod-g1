@@ -57,6 +57,9 @@ const staffRequest = {
   claimant_id: '0123456789',
   lost_on: '2026-11-08',
   lost_at: '10:30:00',
+  lost_location: 'Patio del E20',
+  verification_question: null,
+  verification_answer: null,
   verification_note: null,
   verified_at: null,
   handover_staff_name: null,
@@ -64,6 +67,11 @@ const staffRequest = {
   handoverPhotoUrl: null,
   handed_over_at: null,
 } as const
+const verification = {
+  question: '¿Qué inscripción tiene en el interior?',
+  answer: 'Mis iniciales',
+  note: '',
+}
 
 function open(path: string) {
   const user = userEvent.setup()
@@ -109,9 +117,11 @@ describe('HU-04 y HU-05: ficha, solicitud y seguimiento', () => {
     await user.click(await screen.findByRole('link', { name: 'Solicitar recuperación' }))
     await user.click(await screen.findByRole('button', { name: 'Enviar solicitud' }))
     expect(await screen.findByText('Ingresa los 10 dígitos de tu cédula.')).toBeVisible()
+    expect(screen.getByText('Indica dónde crees que perdiste el objeto.')).toBeVisible()
     expect(submitRecoveryRequest).not.toHaveBeenCalled()
     await user.type(screen.getByLabelText('Nombre completo'), 'Persona Solicitante')
     await user.type(screen.getByLabelText('Cédula'), '0123456789')
+    await user.type(screen.getByLabelText('Lugar aproximado de pérdida'), 'Patio del E20')
     fireEvent.change(screen.getByLabelText('Fecha aproximada de pérdida'), {
       target: { value: '2026-11-08' },
     })
@@ -130,6 +140,7 @@ describe('HU-04 y HU-05: ficha, solicitud y seguimiento', () => {
       identification: '0123456789',
       date: '2026-11-08',
       time: '10:30',
+      location: 'Patio del E20',
     })
   })
 
@@ -156,6 +167,7 @@ describe('HU-04 y HU-05: ficha, solicitud y seguimiento', () => {
     const user = open(`/objetos/${id}/recuperar`)
     await user.type(await screen.findByLabelText('Nombre completo'), 'Persona Solicitante')
     await user.type(screen.getByLabelText('Cédula'), '0123456789')
+    await user.type(screen.getByLabelText('Lugar aproximado de pérdida'), 'Patio del E20')
     fireEvent.change(screen.getByLabelText('Fecha aproximada de pérdida'), {
       target: { value: '2026-11-08' },
     })
@@ -175,6 +187,8 @@ describe('HU-06: verificación presencial y evidencia privada', () => {
       .mockResolvedValueOnce({
         ...staffRequest,
         status: 'verified',
+        verification_question: verification.question,
+        verification_answer: verification.answer,
         verified_at: object.created_at,
       })
       .mockResolvedValue({
@@ -186,18 +200,25 @@ describe('HU-06: verificación presencial y evidencia privada', () => {
       })
     const user = open(`/gestion/solicitudes/${id}`)
     expect(await screen.findByText('Iniciales en el bolsillo interior')).toBeVisible()
+    expect(screen.getByText('Patio del E20')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Confirmar entrega' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Confirmar propiedad' }))
-    expect(verifyRecoveryRequest).toHaveBeenCalledWith(id, true, '')
+    expect(await screen.findByText('Registra la pregunta distintiva.')).toBeVisible()
+    expect(screen.getByText('Registra la respuesta del solicitante.')).toBeVisible()
+    expect(verifyRecoveryRequest).not.toHaveBeenCalled()
+    await user.type(screen.getByLabelText('Pregunta distintiva'), verification.question)
+    await user.type(screen.getByLabelText('Respuesta del solicitante'), verification.answer)
+    await user.click(screen.getByRole('button', { name: 'Confirmar propiedad' }))
+    await waitFor(() => expect(verifyRecoveryRequest).toHaveBeenCalledWith(id, true, verification))
     await user.click(await screen.findByRole('button', { name: 'Confirmar entrega' }))
     expect(await screen.findByText('Ingresa el nombre del personal que entrega.')).toBeVisible()
     expect(
-      await screen.findByText('Adjunta una fotografía de la persona que recibe el objeto.'),
+      await screen.findByText('Adjunta una fotografía de la persona con el objeto que recibe.'),
     ).toBeVisible()
     expect(confirmObjectReturn).not.toHaveBeenCalled()
     await user.type(screen.getByLabelText('Nombre del personal que entrega'), 'Personal de prueba')
     const photo = new File(['photograph'], 'entrega.jpg', { type: 'image/jpeg' })
-    await user.upload(screen.getByLabelText('Fotografía de la persona que recibe'), photo)
+    await user.upload(screen.getByLabelText('Fotografía de la persona con el objeto'), photo)
     await user.click(screen.getByRole('button', { name: 'Confirmar entrega' }))
     await waitFor(() =>
       expect(confirmObjectReturn).toHaveBeenCalledWith(id, 'staff-user', expect.any(String), {

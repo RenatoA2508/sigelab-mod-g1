@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useParams } from 'react-router-dom'
 import { z } from 'zod'
 import { ErrorNotice, Loading } from '../../components/Feedback'
@@ -8,7 +10,13 @@ import { AppError, userMessage } from '../../lib/errors'
 import { useAuth } from '../auth/AuthProvider'
 import { displayDate } from '../objects/model'
 import { confirmObjectReturn, getStaffRecoveryRequest, verifyRecoveryRequest } from './api'
-import { handoverSchema, statusLabels } from './model'
+import { handoverSchema, statusLabels, verificationSchema, type Verification } from './model'
+
+const verificationFields = [
+  ['question', 'Pregunta distintiva'],
+  ['answer', 'Respuesta del solicitante'],
+  ['note', 'Nota interna (opcional)'],
+] as const
 
 const reviewDate = new Intl.DateTimeFormat('es-EC', {
   dateStyle: 'medium',
@@ -107,7 +115,7 @@ function HandoverForm({
           )}
         </div>
         <div className="field">
-          <label htmlFor="handover-photo">Fotografía de la persona que recibe</label>
+          <label htmlFor="handover-photo">Fotografía de la persona con el objeto</label>
           <input
             id="handover-photo"
             type="file"
@@ -147,7 +155,14 @@ export function StaffRequestPage() {
     enabled: isIdValid,
     refetchInterval: 30_000,
   })
-  const [note, setNote] = useState('')
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<Verification>({
+    resolver: zodResolver(verificationSchema),
+    defaultValues: { question: '', answer: '', note: '' },
+  })
   async function refreshRequest() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: key }),
@@ -164,7 +179,8 @@ export function StaffRequestPage() {
     ])
   }
   const review = useMutation({
-    mutationFn: (confirmed: boolean) => verifyRecoveryRequest(id, confirmed, note.trim()),
+    mutationFn: ({ confirmed, values }: { confirmed: boolean; values: Verification }) =>
+      verifyRecoveryRequest(id, confirmed, values),
     onSuccess: refreshRequest,
   })
   useEffect(() => {
@@ -176,6 +192,9 @@ export function StaffRequestPage() {
       <ErrorNotice title="No pudimos abrir la solicitud">{userMessage(query.error)}</ErrorNotice>
     )
   const request = query.data
+  const hasVerificationDetails = Boolean(
+    request?.verification_question && request.verification_answer,
+  )
   return (
     <section className="narrow-page">
       <Link className="text-button" to="/gestion/solicitudes">
@@ -193,6 +212,7 @@ export function StaffRequestPage() {
               values={[
                 ['Solicitante', request.claimant_name],
                 ['Cédula', request.claimant_id],
+                ['Lugar aproximado de pérdida', request.lost_location],
                 [
                   'Fecha y hora aproximadas de pérdida',
                   `${displayDate(request.lost_on)} · ${request.lost_at.slice(0, 5)}`,
@@ -209,67 +229,87 @@ export function StaffRequestPage() {
               Consultar registro del hallazgo
             </Link>
           </section>
-          {request.status === 'pending' && request.object_status === 'available' && (
-            <section className="panel access-panel recovery-panel">
-              <h2>Verificar propiedad</h2>
-              <p>
-                Comprueba la identidad y pide a la persona que describa el objeto antes de
-                confirmar.
-              </p>
-              {review.isError && (
-                <ErrorNotice title="No pudimos registrar la verificación">
-                  {userMessage(review.error)}
-                </ErrorNotice>
-              )}
-              <fieldset
-                className="form-stack"
-                disabled={review.isPending}
-                aria-busy={review.isPending}
-              >
-                <legend className="sr-only">Resultado de verificación presencial</legend>
-                <div className="field">
-                  <label htmlFor="verification-note">Nota interna (opcional)</label>
-                  <textarea
-                    id="verification-note"
-                    maxLength={2000}
-                    rows={3}
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                  />
-                </div>
-                <div className="recovery-actions">
-                  <button
-                    className="button button--primary"
-                    type="button"
-                    onClick={() => review.mutate(true)}
-                  >
-                    Confirmar propiedad
-                  </button>
-                  <button
-                    className="button button--secondary"
-                    type="button"
-                    onClick={() => review.mutate(false)}
-                  >
-                    Rechazar solicitud
-                  </button>
-                </div>
-              </fieldset>
-            </section>
-          )}
+          {request.object_status === 'available' &&
+            (request.status === 'pending' ||
+              (request.status === 'verified' && !hasVerificationDetails)) && (
+              <section className="panel access-panel recovery-panel">
+                <h2>Verificar propiedad</h2>
+                <p>
+                  Comprueba la identidad, formula una pregunta sobre un rasgo distintivo del objeto
+                  y registra la respuesta.
+                </p>
+                {review.isError && (
+                  <ErrorNotice title="No pudimos registrar la verificación">
+                    {userMessage(review.error)}
+                  </ErrorNotice>
+                )}
+                <fieldset
+                  className="form-stack"
+                  disabled={review.isPending}
+                  aria-busy={review.isPending}
+                >
+                  <legend className="sr-only">Resultado de verificación presencial</legend>
+                  {verificationFields.map(([name, label]) => (
+                    <div className="field" key={name}>
+                      <label htmlFor={`verification-${name}`}>{label}</label>
+                      <textarea
+                        id={`verification-${name}`}
+                        maxLength={2000}
+                        rows={3}
+                        required={name !== 'note'}
+                        {...register(name)}
+                        aria-invalid={!!errors[name]}
+                        aria-describedby={errors[name] ? `verification-${name}-error` : undefined}
+                      />
+                      {errors[name] && (
+                        <p className="field-error" role="alert" id={`verification-${name}-error`}>
+                          {errors[name].message}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                  <div className="recovery-actions">
+                    <button
+                      className="button button--primary"
+                      type="button"
+                      onClick={() => {
+                        void handleSubmit((values) => review.mutate({ confirmed: true, values }))()
+                      }}
+                    >
+                      Confirmar propiedad
+                    </button>
+                    <button
+                      className="button button--secondary"
+                      type="button"
+                      onClick={() => {
+                        void handleSubmit((values) => review.mutate({ confirmed: false, values }))()
+                      }}
+                    >
+                      Rechazar solicitud
+                    </button>
+                  </div>
+                </fieldset>
+              </section>
+            )}
           {request.verified_at && (
             <section className="panel access-panel recovery-panel">
               <h2>Verificación registrada</h2>
               <RequestFacts
                 values={[
                   ['Fecha de verificación', reviewDate.format(new Date(request.verified_at))],
+                  ['Pregunta distintiva', request.verification_question],
+                  ['Respuesta del solicitante', request.verification_answer],
                   ['Nota interna', request.verification_note],
                 ]}
               />
             </section>
           )}
-          {request.status === 'verified' && request.object_status === 'available' && session && (
-            <HandoverForm id={id} userId={session.user.id} refresh={refreshAfterHandover} />
-          )}
+          {request.status === 'verified' &&
+            hasVerificationDetails &&
+            request.object_status === 'available' &&
+            session && (
+              <HandoverForm id={id} userId={session.user.id} refresh={refreshAfterHandover} />
+            )}
           {request.status === 'returned' && (
             <section className="panel access-panel recovery-panel">
               <h2>Entrega registrada</h2>

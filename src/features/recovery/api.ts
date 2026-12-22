@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { AppError } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 import { hasValidImageSignature, PHOTO_EXTENSIONS } from '../objects/model'
-import { requestStatus, type Handover, type RecoveryRequest } from './model'
+import { requestStatus, type Handover, type RecoveryRequest, type Verification } from './model'
 
 const trackingSchema = z.object({ status: requestStatus, created_at: z.string() })
 const requestSummary = trackingSchema.extend({ id: z.uuid(), description: z.string() })
@@ -16,6 +16,9 @@ const staffRequestSchema = requestSummary.extend({
   claimant_id: z.string(),
   lost_on: z.string(),
   lost_at: z.string(),
+  lost_location: z.string().nullable(),
+  verification_question: z.string().nullable(),
+  verification_answer: z.string().nullable(),
   verification_note: z.string().nullable(),
   verified_at: z.string().nullable(),
   handover_staff_name: z.string().nullable(),
@@ -33,6 +36,7 @@ export async function submitRecoveryRequest(id: string, token: string, values: R
     p_claimant_id: values.identification,
     p_lost_on: values.date,
     p_lost_at: values.time,
+    p_lost_location: values.location,
   })
   if (error?.code === 'P0002') throw new AppError('Este objeto ya no está disponible.', 'object')
   if (error?.code === '23505')
@@ -79,11 +83,13 @@ export async function getStaffRecoveryRequest(id: string, signal: AbortSignal) {
   return { ...request, handoverPhotoUrl }
 }
 
-export async function verifyRecoveryRequest(id: string, confirmed: boolean, note: string) {
+export async function verifyRecoveryRequest(id: string, confirmed: boolean, values: Verification) {
   const { error } = await supabase.rpc('verify_recovery_request', {
     p_id: id,
     p_confirmed: confirmed,
-    p_note: note,
+    p_question: values.question,
+    p_answer: values.answer,
+    p_note: values.note,
   })
   if (error?.code === 'P0002') throw new AppError('El objeto ya no está disponible.')
   if (error?.code === 'P0001') throw new AppError('La solicitud ya fue revisada.')

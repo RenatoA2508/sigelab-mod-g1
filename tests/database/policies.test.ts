@@ -291,15 +291,16 @@ const TOKEN = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const SECOND_TOKEN = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 const OPERATION = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
 
-function submitRecovery(token = TOKEN, identification = '0123456789') {
+function submitRecovery(token = TOKEN, identification = '0123456789', location = 'Patio del E20') {
   return asRole('anon', null, () =>
-    db.query('select public.submit_recovery_request($1, $2, $3, $4, $5, $6)', [
+    db.query('select public.submit_recovery_request($1, $2, $3, $4, $5, $6, $7)', [
       OBJECT,
       token,
       'Persona Solicitante',
       identification,
       '2026-11-08',
       '10:30',
+      location,
     ]),
   )
 }
@@ -320,11 +321,19 @@ async function trackRecovery(token = TOKEN) {
   return rows[0].result
 }
 
-function verifyRecovery(id: string, confirmed: boolean, user = STAFF) {
+function verifyRecovery(
+  id: string,
+  confirmed: boolean,
+  user = STAFF,
+  question = '¿Qué inscripción tiene en el interior?',
+  answer = 'Mis iniciales',
+) {
   return asRole('authenticated', user, () =>
-    db.query('select public.verify_recovery_request($1, $2, $3)', [
+    db.query('select public.verify_recovery_request($1, $2, $3, $4, $5)', [
       id,
       confirmed,
+      question,
+      answer,
       'Verificación presencial',
     ]),
   )
@@ -345,6 +354,9 @@ describe('PostgreSQL: recuperación, verificación y entrega', () => {
   it('acepta una solicitud activa, conserva disponible el objeto y devuelve solo estado con el enlace correcto', async () => {
     const id = await createRecoveryFixture()
     await submitRecovery()
+    await expect(submitRecovery(TOKEN, '0123456789', 'Otro lugar')).rejects.toMatchObject({
+      code: '23505',
+    })
     await expect(submitRecovery(SECOND_TOKEN)).rejects.toMatchObject({ code: '23505' })
     expect(await trackRecovery()).toEqual({ status: 'pending', created_at: expect.any(String) })
     expect(await trackRecovery(SECOND_TOKEN)).toBeNull()
@@ -355,9 +367,10 @@ describe('PostgreSQL: recuperación, verificación y entrega', () => {
     expect(visible.rows).toEqual([{ status: 'available' }])
   })
 
-  it('exige cédula válida y no ofrece nuevas solicitudes sobre un objeto devuelto', async () => {
+  it('exige cédula y lugar válido, y bloquea solicitudes sobre un objeto devuelto', async () => {
     await asRole('authenticated', STAFF, () => register())
     await expect(submitRecovery(TOKEN, '1234')).rejects.toMatchObject({ code: '22023' })
+    await expect(submitRecovery(TOKEN, '0123456789', '  ')).rejects.toMatchObject({ code: '22023' })
     await db.query("update public.found_objects set status = 'returned' where id = $1", [OBJECT])
     await expect(submitRecovery()).rejects.toMatchObject({ code: 'P0002' })
   })
@@ -398,6 +411,7 @@ describe('PostgreSQL: recuperación, verificación y entrega', () => {
     )
     expect(staffDetail.rows[0].result).toMatchObject({
       claimant_id: '0123456789',
+      lost_location: 'Patio del E20',
       reserved_traits: 'Iniciales en el bolsillo interior',
     })
     expect(staffDetail.rows[0].result).not.toHaveProperty('tracking_hash')
@@ -406,6 +420,7 @@ describe('PostgreSQL: recuperación, verificación y entrega', () => {
   it('rechaza una entrega sin propiedad confirmada y admite otra solicitud tras un rechazo', async () => {
     const id = await createRecoveryFixture()
     await expect(handover(id)).rejects.toMatchObject({ code: 'P0001' })
+    await expect(verifyRecovery(id, false, STAFF, '')).rejects.toMatchObject({ code: '22023' })
     await verifyRecovery(id, false)
     expect(await trackRecovery()).toMatchObject({ status: 'rejected' })
     await expect(handover(id)).rejects.toMatchObject({ code: 'P0001' })
@@ -415,6 +430,10 @@ describe('PostgreSQL: recuperación, verificación y entrega', () => {
 
   it('exige una fotografía privada, conserva la evidencia y registra una sola devolución', async () => {
     const id = await createRecoveryFixture()
+    await expect(
+      verifyRecovery(id, true, STAFF, '¿Qué inscripción tiene?', ''),
+    ).rejects.toMatchObject({ code: '22023' })
+    await verifyRecovery(id, true)
     await verifyRecovery(id, true)
     expect(await trackRecovery()).toMatchObject({ status: 'verified' })
     await expect(submitRecovery(SECOND_TOKEN)).rejects.toMatchObject({ code: '23505' })
@@ -441,7 +460,7 @@ describe('PostgreSQL: recuperación, verificación y entrega', () => {
     await handover(id)
     await handover(id)
     await expect(handover(id, SECOND_TOKEN)).rejects.toMatchObject({ code: 'P0002' })
-    expect(await trackRecovery()).toMatchObject({ status: 'returned' })
+    expect(await trackRecovery()).toEqual({ status: 'returned', created_at: expect.any(String) })
     const staffDetail = await asRole('authenticated', STAFF, () =>
       db.query<{ result: object }>('select public.get_staff_recovery_request($1) as result', [id]),
     )
@@ -449,6 +468,8 @@ describe('PostgreSQL: recuperación, verificación y entrega', () => {
       handover_staff_name: 'Personal de prueba',
       handover_photo_path: evidence,
       handed_over_at: expect.any(String),
+      verification_question: '¿Qué inscripción tiene en el interior?',
+      verification_answer: 'Mis iniciales',
     })
     expect(
       (
@@ -461,5 +482,20 @@ describe('PostgreSQL: recuperación, verificación y entrega', () => {
       (await asRole('anon', null, () => db.query('select id from public.found_objects'))).rows,
     ).toHaveLength(0)
     await expect(submitRecovery(SECOND_TOKEN)).rejects.toMatchObject({ code: 'P0002' })
+  })
+
+  it('permite completar una verificación anterior antes de habilitar la entrega', async () => {
+    const id = await createRecoveryFixture()
+    await db.query(
+      "update private.recovery_requests set status = 'verified', verified_at = now(), verified_by = $2 where id = $1",
+      [id, STAFF],
+    )
+    await expect(handover(id)).rejects.toMatchObject({ code: 'P0001' })
+    await verifyRecovery(id, true)
+    const { rows } = await db.query(
+      'select verification_answer from private.recovery_requests where id = $1',
+      [id],
+    )
+    expect(rows).toEqual([{ verification_answer: 'Mis iniciales' }])
   })
 })

@@ -27,6 +27,13 @@ El [backlog completo](docs/acceptance/backlog.md) contiene los actores, criterio
 - **Inventario FIS.** Completar el selector de laboratorio de HU-01 con el inventario presencial de la FIS o un listado vigente validado por LABFIS. La [ficha de continuidad del inventario](docs/acceptance/inventario-laboratorios-fis.md) reúne las fuentes y los puntos por confirmar.
 - **Custodia.** La consigna menciona 30 días. Queda por definir desde qué fecha se cuentan, qué sucede al vencer y cómo afecta al catálogo y a las solicitudes activas.
 
+## Acuerdos para la futura integración con G2
+
+- La rama [`codex/integracion-objetos-g1-g2`](https://github.com/AnthoAl/ObjPerdidosB-G2/tree/codex/integracion-objetos-g1-g2) usa el Supabase de G2. Al portar la recuperación, vincular las solicitudes a `objetos_perdidos_b.id` y conservar el expediente, la custodia, el QR y los permisos de G2.
+- Ampliar la ficha pública de G2 con descripción general, lugar y fecha del hallazgo. Mantener privadas las fotografías y los rasgos reservados. El lugar donde la persona cree que perdió el objeto se registra aparte, en la solicitud privada. El bloque de clases basta como horario del hallazgo.
+- En G2, pasar el expediente a «En revisión» al aceptar una solicitud y ocultarlo del catálogo. Al rechazarla, devolver el expediente a «En custodia» para que aparezca otra vez y admita una nueva solicitud. Una entrega confirmada pasa a «Devuelto». Actualizar el estado del expediente y de la solicitud en la misma transacción.
+- Trasladar la verificación presencial con pregunta distintiva y respuesta obligatorias, así como el registro del nombre del encargado, la fecha y hora de entrega y la foto privada de la persona junto al objeto.
+
 ## Cómo comprobar una entrega
 
 1. Desde la raíz, usar la versión de Node de [.nvmrc](.nvmrc) e instalar las dependencias con `npm ci` en un clon nuevo. Seguir el [README](README.md) para elegir el backend conectado o un entorno local con Docker.

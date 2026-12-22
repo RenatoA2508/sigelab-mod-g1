@@ -255,7 +255,7 @@ Característica: Consultar información general de un objeto
 ### Criterios de aceptación
 
 - **CA-01:** Se puede enviar una solicitud de recuperación de un objeto disponible.
-- **CA-02:** Se validan nombre completo, cédula de diez dígitos y fecha y hora aproximadas de pérdida.
+- **CA-02:** Se validan nombre completo, cédula de diez dígitos y lugar, fecha y hora aproximados de pérdida. El lugar declarado se guarda como dato privado de la solicitud, separado del lugar del hallazgo.
 - **CA-03:** No se permiten solicitudes sobre objetos ya devueltos.
 - **CA-04:** La solicitud queda pendiente de verificación y recibe un enlace privado de seguimiento. Se admite una solicitud activa por objeto. Una solicitud rechazada libera el objeto para recibir otra.
 
@@ -300,7 +300,7 @@ Característica: Solicitar recuperación de un objeto
 
 - SIGELAB está disponible.
 - El estudiante o docente identificó una posible pertenencia que continúa disponible.
-- Dispone de nombre completo, cédula y una fecha y hora aproximadas de pérdida.
+- Dispone de nombre completo, cédula y una estimación de lugar, fecha y hora de pérdida.
 
 **Steps**
 
@@ -323,8 +323,8 @@ Característica: Solicitar recuperación de un objeto
 
 ### Criterios de aceptación
 
-- **CA-01:** El encargado verifica presencialmente la identidad y el conocimiento de los rasgos del objeto.
-- **CA-02:** La entrega requiere una verificación positiva, el nombre del personal que entrega y una foto privada de la persona que recibe. Se guarda la fecha, hora y cuenta que registra la entrega.
+- **CA-01:** El encargado verifica presencialmente la identidad y el conocimiento de los rasgos del objeto. Registra la pregunta distintiva y la respuesta del solicitante para ambos resultados.
+- **CA-02:** La entrega requiere una verificación positiva documentada, el nombre del personal que entrega y una foto privada de la persona con el objeto. Se guarda la fecha, hora y cuenta que registra la entrega.
 - **CA-03:** No se autoriza la devolución si no se acredita la propiedad.
 - **CA-04:** No se permite registrar una segunda devolución del mismo objeto.
 
@@ -342,7 +342,7 @@ Característica: Verificar propiedad y devolver un objeto
 
   Escenario: Devolución exitosa
     Dado que el encargado confirmó la propiedad del solicitante
-    Cuando confirma la entrega con su nombre y la fotografía de la persona que recibe
+    Cuando confirma la entrega con su nombre y la fotografía de la persona con el objeto
     Entonces el sistema registra la devolución
     Y cambia el estado a Devuelto
     Y deja de ofrecer el objeto para nuevas solicitudes
@@ -376,8 +376,8 @@ Característica: Verificar propiedad y devolver un objeto
 1. Acceder a las solicitudes de recuperación pendientes.
 2. Seleccionar la solicitud y consultar las características del objeto.
 3. Comprobar personalmente su identidad y pedirle que describa el objeto. Comparar su respuesta con los rasgos privados.
-4. Confirmar que el solicitante es propietario legítimo.
-5. Registrar la entrega con el nombre del personal y la fotografía de la persona que recibe.
+4. Registrar la pregunta y la respuesta. Confirmar que el solicitante es propietario legítimo.
+5. Registrar la entrega con el nombre del personal y la fotografía de la persona con el objeto.
 6. Consultar el estado desde el enlace privado y comprobar que el objeto desapareció del catálogo.
 
 **Expected Result**

@@ -65,11 +65,11 @@ Abre una ficha desde el título del objeto. Incluye la información pública y p
 
 ### HU-05 · Solicitar recuperación
 
-Solicita la recuperación sin iniciar sesión. Ingresa nombre completo, cédula de diez dígitos, fecha y hora aproximadas de pérdida. Al enviar, guarda el enlace privado de seguimiento que aparece en pantalla. Solo se admite una solicitud activa por objeto. Si se rechaza, otra persona puede solicitarlo.
+Solicita la recuperación sin iniciar sesión. Ingresa nombre completo, cédula de diez dígitos y el lugar, la fecha y la hora en que crees que lo perdiste. El lugar declarado es privado. Al enviar, guarda el enlace privado de seguimiento que aparece en pantalla. Solo se admite una solicitud activa por objeto. Si se rechaza, otra persona puede solicitarlo.
 
 ### HU-06 · Verificar y registrar la devolución
 
-En **Solicitudes de recuperación**, el personal compara presencialmente lo que la persona conoce del objeto con los rasgos privados del hallazgo y registra el resultado. Una verificación positiva habilita la entrega. Guarda el nombre del personal que entrega y una fotografía de quien recibe. SIGELAB registra también la cuenta que ejecutó la acción y el momento de la entrega, y retira el objeto del catálogo en la misma operación.
+En **Solicitudes de recuperación**, el personal comprueba presencialmente la propiedad y registra la pregunta distintiva y la respuesta del solicitante, incluso si rechaza la solicitud. Una verificación positiva con ambos datos habilita la entrega. Guarda el nombre del personal que entrega y una fotografía de quien recibe junto con el objeto. SIGELAB registra también la cuenta que ejecutó la acción y el momento de la entrega, y retira el objeto del catálogo en la misma operación.
 
 La regla de vencimiento de 30 días queda [pendiente de definición](AGENTS.md#decisiones-de-negocio-abiertas).
 
@@ -99,7 +99,7 @@ Los siguientes incrementos pueden agregar módulos en `features/` y migraciones 
 
 Proyecto conectado: `bxyupmlysfgiyomnbynx` · PostgreSQL 17.
 
-Aplica las migraciones pendientes antes de publicar o probar este frontend contra un proyecto Supabase. Las migraciones incorporan la búsqueda y la recuperación y actualizan la firma de la función de registro para guardar rasgos privados. Coordina la actualización de la base y del frontend en la misma entrega. Los hallazgos anteriores conservan sus datos y pueden recuperarse aunque se registraran antes de incorporar los rasgos privados.
+Aplica las migraciones pendientes antes de publicar o probar este frontend contra un proyecto Supabase. Las migraciones actualizan las firmas de registro, solicitud y verificación. Coordina la actualización de la base y del frontend en la misma entrega. Los registros históricos conservan sus datos. Las solicitudes verificadas antes de exigir pregunta y respuesta deben completar ambos datos antes de registrar una entrega nueva.
 
 ```sh
 npx supabase login
