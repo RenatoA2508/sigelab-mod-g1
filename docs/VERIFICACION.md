@@ -65,3 +65,26 @@ El código se subió a `main`. GitHub Actions no llegó a iniciar ningún paso: 
 ## Límites de la entrega
 
 La verificación corresponde al primer incremento. El frontend está preparado para ejecutarse localmente o compilarse para un hosting estático; el backend remoto y las migraciones están configurados. No se ha actualizado TestRail automáticamente.
+
+## Verificación de HU-01 a HU-06
+
+Entrega del 22 de diciembre de 2026. Las 55 pruebas locales cubren el flujo de recuperación mediante componentes React y PostgreSQL embebido con las migraciones y los roles del proyecto. También se ejecutaron ESLint, TypeScript, la compilación de producción y la revisión de formato. La comprobación integrada en un navegador conectado a Supabase queda pendiente para el entorno de pruebas.
+
+| Historia | Evidencia automatizada                                                                                                                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| HU-01    | Validación del formulario, fecha automática y calendario, fotografía y rasgos privados. La consulta interna conserva la compatibilidad con los hallazgos anteriores.                                                     |
+| HU-02    | Catálogo vacío y disponible, permisos de lectura pública y exclusión de devueltos.                                                                                                                                       |
+| HU-03    | Filtros por descripción y lugar en PostgreSQL, búsquedas sobre más de una página y estado sin coincidencias.                                                                                                             |
+| HU-04    | Ficha pública y enlace a un objeto retirado. La tabla y la búsqueda públicas solo devuelven información general.                                                                                                         |
+| HU-05    | Datos obligatorios, envío desde la ficha, enlace de seguimiento en otra sesión, reintento y una sola solicitud activa. Se rechazan solicitudes nuevas tras la devolución.                                                |
+| HU-06    | Acceso del personal, verificación positiva y negativa, habilitación de la entrega, nombre y foto obligatorios e idempotencia de la entrega. Los roles públicos no pueden leer los datos ni las fotografías de evidencia. |
+
+### Recorrido reproducible para pruebas del equipo
+
+1. Aplica las migraciones a un entorno de pruebas y abre la aplicación con la configuración de ese entorno. Sigue la sección de backend local del [README](../README.md#backend-local-opcional) si necesitas una base aislada con Docker.
+2. Como personal autorizado, registra una mochila ficticia. Escribe una descripción pública, un lugar descriptivo y un rasgo privado, como iniciales dentro de un bolsillo. Usa el archivo [mochila.jpg](../tests/fixtures/mochila.jpg) como foto de prueba.
+3. Abre otra sesión de navegador sin iniciar sesión. Busca por «mochila» y por el lugar, prueba una búsqueda sin resultados y abre la ficha. Comprueba que la ficha y el catálogo mantienen privados el reportante, los rasgos, el laboratorio y el horario.
+4. Envía una solicitud con datos ficticios y conserva el enlace. Abre el enlace en otra sesión para confirmar «Pendiente de verificación». Intenta enviar una segunda solicitud para comprobar que se rechaza mientras la primera siga activa.
+5. Entra como personal y abre **Solicitudes de recuperación**. Rechaza la primera solicitud. Verifica el resultado en su enlace privado y envía una nueva solicitud para el mismo objeto.
+6. Confirma presencialmente la propiedad de la segunda solicitud. Comprueba que se habilita **Registrar entrega**. Intenta entregarla sin fotografía, luego guarda el nombre del personal y una imagen ficticia para simular la prueba de entrega.
+7. Recarga la solicitud como personal para comprobar que se guardaron el nombre y la foto de evidencia. Desde la sesión pública, vuelve al enlace de seguimiento y confirma «Devuelto». Actualiza el catálogo y vuelve a abrir el enlace de la ficha pública para comprobar que el objeto se retiró y que no se ofrece una nueva solicitud.

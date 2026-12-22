@@ -31,7 +31,7 @@ Los nombres y registros son datos ficticios de prueba. OBJ-001, OBJ-002 y OBJ-00
 - Para una ejecución del sistema, el usuario dispone de los permisos de registro previstos por el equipo.
 - El hallazgo de esta prueba aún no está registrado.
 - Está disponible la fotografía de prueba mochila.jpg.
-- Datos: Juan Pérez; Mochila negra; Segunda fila; 09/11/2026; E20/P3/E003; 07:00–09:00; mochila.jpg.
+- Datos: Juan Pérez; Mochila negra; rasgo privado «Iniciales en el bolsillo interior»; Segunda fila; 09/11/2026; E20/P3/E003; 07:00–09:00; mochila.jpg.
 ```
 
 ### Steps
@@ -39,7 +39,7 @@ Los nombres y registros son datos ficticios de prueba. OBJ-001, OBJ-002 y OBJ-00
 ```markdown
 1. Acceder a Registrar un hallazgo.
 2. Completar Persona que reporta con Juan Pérez.
-3. Completar Descripción general con Mochila negra.
+3. Completar Descripción general con Mochila negra y Rasgos privados con Iniciales en el bolsillo interior.
 4. Completar Lugar del hallazgo con Segunda fila.
 5. Escribir 09112026 en Fecha del hallazgo, verificar 09/11/2026 y seleccionar E20/P3/E003 y 07:00–09:00.
 6. Adjuntar mochila.jpg y comprobar que aparece como fotografía adjunta.
@@ -52,8 +52,8 @@ Los nombres y registros son datos ficticios de prueba. OBJ-001, OBJ-002 y OBJ-00
 
 ```markdown
 - Se muestra Registro exitoso y la pantalla Hallazgo registrado.
-- El resumen contiene Juan Pérez, Mochila negra, Segunda fila, 09/11/2026, E20/P3/E003, 07:00–09:00 y mochila.jpg.
-- El objeto figura disponible para consulta y los campos de laboratorio y horario permanecen privados.
+- El resumen contiene Juan Pérez, Mochila negra, las iniciales registradas, Segunda fila, 09/11/2026, E20/P3/E003, 07:00–09:00 y mochila.jpg.
+- El objeto figura disponible para consulta y los campos de laboratorio, horario y rasgos permanecen privados.
 - En el sistema implementado, el hallazgo queda guardado con los mismos datos y la fotografía asociada.
 ```
 
@@ -69,7 +69,7 @@ Los nombres y registros son datos ficticios de prueba. OBJ-001, OBJ-002 y OBJ-00
 
 ```markdown
 - El personal de LABFIS está en Registrar un hallazgo.
-- Los campos Persona que reporta, Descripción general, Fecha del hallazgo, Laboratorio del hallazgo y Horario del hallazgo están vacíos.
+- Los campos Persona que reporta, Descripción general, Rasgos privados, Fecha del hallazgo, Laboratorio del hallazgo y Horario del hallazgo están vacíos.
 - Se adjuntó mochila.jpg para aislar la validación de los demás datos.
 ```
 
@@ -89,6 +89,7 @@ Los nombres y registros son datos ficticios de prueba. OBJ-001, OBJ-002 y OBJ-00
 - Se muestra Revisa los datos del hallazgo.
 - Junto a Persona que reporta aparece Ingresa el nombre de quien reporta.
 - Junto a Descripción general aparece Ingresa una descripción del objeto.
+- Junto a Rasgos privados aparece Describe al menos un rasgo privado del objeto.
 - Junto a los selectores aparecen Selecciona el laboratorio del hallazgo y Selecciona el horario del hallazgo.
 - Junto a Fecha del hallazgo aparece Ingresa la fecha del hallazgo.
 - La fotografía permanece adjunta y el formulario permanece abierto.
@@ -109,6 +110,7 @@ Los nombres y registros son datos ficticios de prueba. OBJ-001, OBJ-002 y OBJ-00
 - El personal de LABFIS está en Registrar un hallazgo.
 - Persona que reporta: Juan Pérez.
 - Descripción general: Mochila negra.
+- Rasgos privados: Iniciales en el bolsillo interior.
 - Lugar del hallazgo: Segunda fila.
 - Fecha del hallazgo: 09/11/2026.
 - Laboratorio del hallazgo: E20/P3/E003.

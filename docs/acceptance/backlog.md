@@ -9,7 +9,7 @@
 
 Consolidar los criterios de aceptación de las historias de usuario actualizadas y un caso de prueba **positivo (happy path)** por historia, con campos compatibles con la plantilla **Test Case (Text)** de TestRail: _Preconditions_, _Steps_ y _Expected Result_.
 
-> **Nota de alcance:** Los estados «Pendiente de verificación» y «Devuelto», la obligatoriedad de la fotografía y la exclusión de objetos ya devueltos son reglas propuestas a partir de los criterios redactados previamente. Deben confirmarse con el equipo antes de utilizarlos como reglas definitivas.
+> **Alcance de la entrega:** HU-01 a HU-06. Queda pendiente definir la política de custodia de 30 días y completar el inventario de laboratorios con el levantamiento de la FIS.
 
 ---
 
@@ -21,7 +21,7 @@ Queda pendiente completar el selector con el [inventario vigente de laboratorios
 
 ### Criterios de aceptación
 
-- **CA-01:** El encargado puede registrar un objeto con reportante, descripción, fotografía, fecha, laboratorio y horario. Lugar admite una descripción opcional. El laboratorio y el horario se muestran en la confirmación del personal.
+- **CA-01:** El encargado puede registrar un objeto con reportante, descripción general, rasgos privados, fotografía, fecha, laboratorio y horario. Lugar admite una descripción opcional. El laboratorio y el horario se muestran en la confirmación del personal.
 - **CA-02:** No se guarda el registro si faltan campos obligatorios.
 - **CA-03:** No se guarda el registro si no se adjunta la fotografía requerida.
 
@@ -33,7 +33,7 @@ Característica: Registrar objetos encontrados
 
   Escenario: Registro exitoso
     Dado que el encargado de LABFIS está en el formulario de registro
-    Cuando ingresa reportante, descripción, fotografía, fecha, laboratorio y horario
+    Cuando ingresa reportante, descripción general, rasgos privados, fotografía, fecha, laboratorio y horario
     Y escribe la fecha en ocho dígitos con barras automáticas o la elige en el calendario
     Y confirma el registro
     Entonces el sistema guarda el objeto
@@ -60,7 +60,7 @@ Característica: Registrar objetos encontrados
 
 - El personal de LABFIS inició sesión y tiene permisos de registro.
 - Dispone de los datos y la fotografía del objeto.
-- **Datos de prueba:** reportante Juan Pérez; objeto mochila negra; archivo `mochila.jpg`; lugar Segunda fila; fecha 09/11/2026; laboratorio E20/P3/E003; horario 07:00–09:00.
+- **Datos de prueba:** reportante Juan Pérez; objeto mochila negra; rasgo privado iniciales en el bolsillo interior; archivo `mochila.jpg`; lugar Segunda fila; fecha 09/11/2026; laboratorio E20/P3/E003; horario 07:00–09:00.
 
 **Steps**
 
@@ -155,7 +155,7 @@ Característica: Buscar objetos por características o lugar
 
   Escenario: Búsqueda por lugar
     Dado que existen objetos encontrados en distintos laboratorios
-    Cuando un estudiante o docente selecciona un lugar del hallazgo
+    Cuando un estudiante o docente escribe un lugar descriptivo del hallazgo
     Entonces el sistema muestra los objetos disponibles encontrados allí
 
   Escenario: Búsqueda sin coincidencias
@@ -196,7 +196,7 @@ Característica: Buscar objetos por características o lugar
 ### Criterios de aceptación
 
 - **CA-01:** La consulta muestra información general del objeto.
-- **CA-02:** Se ocultan características específicas reservadas y datos personales del reportante.
+- **CA-02:** La ficha pública protege los rasgos privados ingresados en el registro y los datos personales del reportante.
 - **CA-03:** Se informa cuando el objeto ya no está disponible.
 
 ### Escenarios Gherkin
@@ -255,9 +255,9 @@ Característica: Consultar información general de un objeto
 ### Criterios de aceptación
 
 - **CA-01:** Se puede enviar una solicitud de recuperación de un objeto disponible.
-- **CA-02:** Se validan los campos obligatorios de la solicitud.
+- **CA-02:** Se validan nombre completo, cédula de diez dígitos y fecha y hora aproximadas de pérdida.
 - **CA-03:** No se permiten solicitudes sobre objetos ya devueltos.
-- **CA-04:** La solicitud queda pendiente de verificación; no se devuelve el objeto automáticamente.
+- **CA-04:** La solicitud queda pendiente de verificación y recibe un enlace privado de seguimiento. Se admite una solicitud activa por objeto. Una solicitud rechazada libera el objeto para recibir otra.
 
 ### Escenarios Gherkin
 
@@ -269,7 +269,7 @@ Característica: Solicitar recuperación de un objeto
     Dado que un usuario identifica un objeto disponible que podría pertenecerle
     Cuando completa los datos requeridos y envía la solicitud
     Entonces el sistema registra la solicitud vinculada al objeto
-    Y confirma su recepción
+    Y confirma su recepción con un enlace privado
     Y la deja pendiente de verificación
 
   Escenario: Solicitud incompleta
@@ -288,7 +288,8 @@ Característica: Solicitar recuperación de un objeto
     Dado que el usuario envió correctamente una solicitud de recuperación
     Cuando el sistema registra la solicitud
     Entonces la solicitud queda pendiente de verificación
-    Y el objeto no cambia al estado Devuelto
+    Y el objeto sigue disponible en el catálogo
+    Y una segunda solicitud se rechaza mientras la primera esté activa
 ```
 
 ### Caso de prueba TC-HU05 — Solicitud exitosa de recuperación
@@ -299,7 +300,7 @@ Característica: Solicitar recuperación de un objeto
 
 - SIGELAB está disponible.
 - El estudiante o docente identificó una posible pertenencia que continúa disponible.
-- Dispone de la información necesaria para completar la solicitud.
+- Dispone de nombre completo, cédula y una fecha y hora aproximadas de pérdida.
 
 **Steps**
 
@@ -307,7 +308,7 @@ Característica: Solicitar recuperación de un objeto
 2. Elegir «Solicitar recuperación».
 3. Completar los campos obligatorios del formulario.
 4. Enviar la solicitud.
-5. Consultar su estado.
+5. Guardar el enlace privado y abrirlo en otra sesión para consultar su estado.
 
 **Expected Result**
 
@@ -322,8 +323,8 @@ Característica: Solicitar recuperación de un objeto
 
 ### Criterios de aceptación
 
-- **CA-01:** El encargado puede verificar la propiedad del objeto reclamado.
-- **CA-02:** Solo se registra la devolución tras confirmar la propiedad.
+- **CA-01:** El encargado verifica presencialmente la identidad y el conocimiento de los rasgos del objeto.
+- **CA-02:** La entrega requiere una verificación positiva, el nombre del personal que entrega y una foto privada de la persona que recibe. Se guarda la fecha, hora y cuenta que registra la entrega.
 - **CA-03:** No se autoriza la devolución si no se acredita la propiedad.
 - **CA-04:** No se permite registrar una segunda devolución del mismo objeto.
 
@@ -335,13 +336,13 @@ Característica: Verificar propiedad y devolver un objeto
 
   Escenario: Verificación exitosa
     Dado que hay una solicitud pendiente y el encargado tiene los datos del objeto
-    Cuando verifica que las características indicadas por el solicitante coinciden
+    Cuando comprueba presencialmente la identidad y compara lo descrito con el objeto y sus rasgos privados
     Entonces el sistema permite confirmar la propiedad
     Y habilita el registro de devolución
 
   Escenario: Devolución exitosa
     Dado que el encargado confirmó la propiedad del solicitante
-    Cuando registra la entrega del objeto
+    Cuando confirma la entrega con su nombre y la fotografía de la persona que recibe
     Entonces el sistema registra la devolución
     Y cambia el estado a Devuelto
     Y deja de ofrecer el objeto para nuevas solicitudes
@@ -351,7 +352,7 @@ Característica: Verificar propiedad y devolver un objeto
     Cuando el encargado determina que no se acreditó la propiedad
     Entonces el sistema permite registrar un resultado negativo
     Y no autoriza la devolución
-    Y mantiene el objeto disponible para otras solicitudes
+    Y permite que otra persona solicite el objeto
 
   Escenario: Devolución duplicada
     Dado que un objeto ya tiene una devolución registrada
@@ -374,10 +375,10 @@ Característica: Verificar propiedad y devolver un objeto
 
 1. Acceder a las solicitudes de recuperación pendientes.
 2. Seleccionar la solicitud y consultar las características del objeto.
-3. Compararlas con la información proporcionada por el solicitante.
+3. Comprobar personalmente su identidad y pedirle que describa el objeto. Comparar su respuesta con los rasgos privados.
 4. Confirmar que el solicitante es propietario legítimo.
-5. Registrar la entrega del objeto.
-6. Consultar su estado y disponibilidad.
+5. Registrar la entrega con el nombre del personal y la fotografía de la persona que recibe.
+6. Consultar el estado desde el enlace privado y comprobar que el objeto desapareció del catálogo.
 
 **Expected Result**
 

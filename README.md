@@ -1,8 +1,8 @@
 # SIGELAB · Gestión de objetos perdidos A
 
-Aplicación del Grupo 1 para registrar y consultar objetos encontrados en LABFIS, Escuela Politécnica Nacional.
+Aplicación del Grupo 1 para registrar, consultar y devolver objetos encontrados en LABFIS, Escuela Politécnica Nacional.
 
-El primer incremento implementa **HU-01: registrar hallazgos** y **HU-02: consultar objetos encontrados**. El frontend usa React, Vite y TypeScript. El backend usa Supabase Auth, Storage y PostgreSQL 17, con autorización en la base de datos.
+El módulo implementa las seis historias de usuario, desde el registro del hallazgo hasta la devolución. El frontend usa React, Vite y TypeScript. El backend usa Supabase Auth, Storage y PostgreSQL 17, con autorización en la base de datos.
 
 ## Continuar el desarrollo
 
@@ -31,19 +31,19 @@ Crear una cuenta no concede permisos por sí solo. La primera dirección indicad
 
 Para una URL de producción, configura esa URL y sus redirecciones de confirmación en Supabase Auth antes de abrir el registro de cuentas. El desarrollo usa el puerto 3000 para coincidir con la configuración de acceso local.
 
-## Funcionalidades del incremento
+## Funcionalidades
 
 ### HU-01 · Registrar un hallazgo
 
 - Acceso reservado a personal autorizado con correo confirmado.
-- Nombre del reportante, descripción general, fecha, fotografía, laboratorio y horario obligatorios. Usa «Fuera de un laboratorio» para hallazgos en otros espacios y describe el sitio en el campo opcional Lugar.
+- Nombre del reportante, descripción general, rasgos privados, fecha, fotografía, laboratorio y horario obligatorios. Usa «Fuera de un laboratorio» para hallazgos en otros espacios y describe el sitio en el campo opcional Lugar.
 - Escribe la fecha en ocho dígitos para que se agreguen las barras en `DD/MM/AAAA`, o elígela en el calendario. El formulario comprueba que exista al completarla.
 - El selector incluye 11 códigos de laboratorio. Su actualización está pendiente del inventario vigente de la FIS. Las discrepancias de las fuentes y los pasos para completar el cambio están en la [corrección del inventario de laboratorios](docs/acceptance/inventario-laboratorios-fis.md).
 - Los bloques de SIGELAB son 07:00–09:00, 09:00–11:00, 11:00–13:00, 14:00–16:00, 16:00–18:00, 18:00–20:00 y «Fuera de horario». Las franjas de dos horas aparecen en un ejemplo académico de la EPN y cubren el horario de atención publicado por LABFIS. [Ejemplo de horario académico](https://bibdigital.epn.edu.ec/bitstream/15000/20798/1/CD%2010322.pdf#page=71) · [Horario de atención de LABFIS](https://labfis.epn.edu.ec/index.php?Itemid=134&id=15&option=com_content&view=article)
 - Errores junto a cada campo; los datos se conservan si falla la validación o la conexión.
 - Fotografías JPG, PNG o WebP de hasta 10 MB. El cliente comprueba también la firma del archivo.
 - Los datos públicos y el reportante interno se guardan atómicamente en PostgreSQL.
-- Confirmación con el reportante, el laboratorio, el horario, la fotografía y el enlace al catálogo.
+- Confirmación interna con el reportante, el laboratorio, el horario, los rasgos privados, la fotografía y el enlace al catálogo.
 - El registro se conserva al recargar o abrir una nueva sesión.
 - El reintento de la misma operación no duplica el hallazgo.
 
@@ -55,7 +55,23 @@ Para una URL de producción, configura esa URL y sus redirecciones de confirmaci
 - Estado vacío, errores de conexión, recarga y paginación de doce objetos.
 - Imágenes mediante enlaces temporales a un contenedor privado.
 
-La búsqueda, la ficha de detalle, la solicitud de recuperación y la devolución corresponden a HU-03–HU-06 y no se ofrecen como funciones incompletas en este incremento.
+### HU-03 · Buscar objetos
+
+Filtra por características, lugar descriptivo o ambos. La búsqueda por fragmentos de texto se ejecuta sobre todos los objetos disponibles antes de paginar. El formulario distingue una búsqueda sin coincidencias de un catálogo vacío.
+
+### HU-04 · Consultar el detalle
+
+Abre una ficha desde el título del objeto. Incluye la información pública y permite solicitar recuperación. La ficha de un objeto retirado indica que ya no está disponible.
+
+### HU-05 · Solicitar recuperación
+
+Solicita la recuperación sin iniciar sesión. Ingresa nombre completo, cédula de diez dígitos, fecha y hora aproximadas de pérdida. Al enviar, guarda el enlace privado de seguimiento que aparece en pantalla. Solo se admite una solicitud activa por objeto. Si se rechaza, otra persona puede solicitarlo.
+
+### HU-06 · Verificar y registrar la devolución
+
+En **Solicitudes de recuperación**, el personal compara presencialmente lo que la persona conoce del objeto con los rasgos privados del hallazgo y registra el resultado. Una verificación positiva habilita la entrega. Guarda el nombre del personal que entrega y una fotografía de quien recibe. SIGELAB registra también la cuenta que ejecutó la acción y el momento de la entrega, y retira el objeto del catálogo en la misma operación.
+
+La regla de vencimiento de 30 días queda [pendiente de definición](AGENTS.md#decisiones-de-negocio-abiertas).
 
 ## Organización del código
 
@@ -64,6 +80,7 @@ src/
   components/          Encabezado, estados de carga/error y fotografías
   features/auth/       Sesión, primer acceso y autorización del personal
   features/objects/    Registro, confirmación, catálogo, validación y acceso a datos
+  features/recovery/   Solicitud, seguimiento y gestión de devoluciones
   lib/                 Cliente Supabase, tipos generados y errores de aplicación
 supabase/
   migrations/          Esquema, funciones, permisos y políticas versionadas
@@ -82,7 +99,7 @@ Los siguientes incrementos pueden agregar módulos en `features/` y migraciones 
 
 Proyecto conectado: `bxyupmlysfgiyomnbynx` · PostgreSQL 17.
 
-Aplica las migraciones pendientes antes de publicar el frontend. La migración de laboratorio y horario actualiza la firma de la función de registro. Coordina la actualización de la base y del frontend en la misma entrega. Los hallazgos anteriores conservan sus datos y siguen disponibles en sus consultas correspondientes.
+Aplica las migraciones pendientes antes de publicar o probar este frontend contra un proyecto Supabase. Las migraciones incorporan la búsqueda y la recuperación y actualizan la firma de la función de registro para guardar rasgos privados. Coordina la actualización de la base y del frontend en la misma entrega. Los hallazgos anteriores conservan sus datos y pueden recuperarse aunque se registraran antes de incorporar los rasgos privados.
 
 ```sh
 npx supabase login
@@ -90,13 +107,13 @@ npx supabase link --project-ref bxyupmlysfgiyomnbynx
 npx supabase db push
 ```
 
-`public.found_objects` contiene solo información del catálogo. `private.found_object_reports` contiene la identidad del reportante, el nombre original de la imagen, el laboratorio y el horario. `private.staff_members` mantiene la autorización administrativa por correo verificado.
+`public.found_objects` contiene la información del catálogo. `private.found_object_reports` conserva el reporte interno. `private.recovery_requests` conserva los datos de la solicitud, la verificación y la entrega. `private.staff_members` mantiene la autorización administrativa por correo verificado.
 
-- RLS está habilitado en las tres tablas de la aplicación.
+- RLS está habilitado en las tablas de la aplicación.
 - El esquema privado no está expuesto por la API y no concede acceso directo a clientes.
-- Las funciones de registro y consulta interna solo se ejecutan como usuario autenticado y verifican además la autorización de LABFIS.
-- Se revocaron los permisos anónimos explícitos que Supabase puede conceder por defecto.
-- El contenedor de imágenes es privado; las políticas permiten cargas del personal y lectura de imágenes asociadas a objetos disponibles.
+- Las funciones de registro del hallazgo, gestión de solicitudes y devolución verifican la autorización de LABFIS. El acceso público a la recuperación se limita al envío y a consultar el estado mediante el enlace privado.
+- El código del enlace de seguimiento se guarda como hash. El seguimiento devuelve el estado y la fecha del envío, y mantiene reservados la cédula, los demás datos personales y la evidencia.
+- El contenedor de fotos de hallazgos permite lecturas públicas de imágenes asociadas a objetos disponibles. El contenedor de evidencias de entrega queda restringido al personal autorizado.
 - Los enlaces de imagen duran cinco minutos. Una URL ya emitida conserva esa vigencia aunque después cambie el estado; el catálogo se filtra con el estado actual.
 - El cliente puede limpiar cargas propias sin registro, pero no puede borrar la imagen de un hallazgo guardado.
 
@@ -137,7 +154,7 @@ npm audit --omit=dev --audit-level=high
 
 `check` ejecuta ESLint, pruebas de componentes/validación/PostgreSQL y la compilación de producción con TypeScript estricto. Las políticas se prueban bajo roles anónimo, autenticado sin autorización y personal autorizado, incluyendo los permisos por defecto de Supabase.
 
-Se realizaron además comprobaciones contra Supabase y una revisión de los flujos en el navegador. Los resultados y límites están en [docs/VERIFICACION.md](docs/VERIFICACION.md). Las cuentas y los objetos temporales de esa verificación se retiran antes de entregar; no se convierten en datos de producción.
+Los resultados de cada entrega y los pasos para probar el recorrido completo están en [docs/VERIFICACION.md](docs/VERIFICACION.md#verificación-de-hu-01-a-hu-06).
 
 El script `verify:live` es una prueba de integración para un proyecto de pruebas y cuentas efímeras previamente provisionadas en `.env.e2e`. No forma parte de `check`: crea datos y necesita un conjunto inicial vacío. No se debe ejecutar sobre un proyecto con datos reales.
 
